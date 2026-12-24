@@ -252,6 +252,7 @@ describe('enviarSalvosInstagram', () => {
 		expect(batches).toHaveLength(3);
 		expect(batches.map((batch) => batch.url)).toEqual(Array(3).fill('http://127.0.0.1:27125/instagram-saved'));
 		expect(batches.map((batch) => batch.body.bookmarks.length)).toEqual([100, 100, 5]);
+		expect(batches.map((batch) => batch.body.posicao)).toEqual([105, 5, 0]);
 		expect(batches[0].body.bookmarks[0].source).toBe('https://www.instagram.com/p/ID_105/');
 		expect(batches[0].body.bookmarks[99].source).toBe('https://www.instagram.com/p/ID_204/');
 		expect(batches[1].body.bookmarks[0].source).toBe('https://www.instagram.com/p/ID_5/');

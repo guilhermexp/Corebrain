@@ -492,7 +492,8 @@ function safeBridgeWarnings(value: unknown): string[] {
 /**
  * Sends bounded batches through the authenticated bridge. Posts arrive newest
  * first; writing the oldest batch first lets the plugin's reverse batch writer
- * preserve the overall feed order.
+ * preserve the overall feed order. `posicao` is the chunk's place in the whole
+ * list (0 = newest), for a receiver that dates notes in whole seconds.
  */
 export async function enviarSalvosInstagram(
 	posts: InstagramSavedPost[],
@@ -530,7 +531,7 @@ export async function enviarSalvosInstagram(
 				fetchBridge('/instagram-saved', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ pasta, bookmarks: chunk }),
+					body: JSON.stringify({ pasta, posicao: start, bookmarks: chunk }),
 					signal: controller.signal,
 				}),
 				requestTimeout,

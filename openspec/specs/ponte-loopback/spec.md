@@ -35,6 +35,17 @@ A ponte MUST expor uma rota de desafio que, sem `Authorization`, recebe um nonce
 - **WHEN** a rota de desafio recebe nonce ausente ou fora do formato
 - **THEN** a resposta é 400 e nenhuma prova é calculada
 
+### Requirement: O popup alcança a ponte pelo segundo plano
+O popup, que vive num iframe dentro da página lida, MUST consultar e gravar pela ponte por meio do segundo plano da extensão. O segundo plano MUST atender esses pedidos somente quando vêm de uma página da própria extensão.
+
+#### Scenario: Salvar no Firefox
+- **WHEN** o usuário salva uma página pública pelo popup no Firefox, com a ponte pareada
+- **THEN** a nota é gravada e o popup fecha, sem que a página lida acesse `127.0.0.1`
+
+#### Scenario: Pedido vindo de um site
+- **WHEN** um content script pede uma gravação ao segundo plano
+- **THEN** nada é enviado à ponte
+
 ### Requirement: Nome de arquivo recebido pela ponte é sempre utilizável
 O nome final da nota criada pela ponte MUST ser não vazio depois da sanitização e MUST NOT ser nome reservado do Windows (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, sem diferenciar maiúsculas). Nesses casos o plugin MUST usar um nome substituto válido.
 

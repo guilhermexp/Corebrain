@@ -369,15 +369,20 @@ export async function pluginDisponivel(): Promise<boolean> {
  * O caminho antigo (uma URI `obsidian://` por nota) fazia o macOS ATIVAR o
  * Obsidian a cada nota — milhares de roubos de foco seguidos, impossivel usar o
  * computador durante o sync. Um POST resolve com zero ativacoes.
+ *
+ * `posicao` e o lugar do primeiro item do lote na lista inteira (0 = o mais
+ * novo): quem guarda a data em segundos precisa dela para manter a ordem entre
+ * lotes que chegam no mesmo segundo.
  */
 export async function enviarPelaPonte(
 	bookmarks: XBookmark[],
 	pasta = DEFAULT_X_BOOKMARK_FOLDER,
+	posicao = 0,
 ): Promise<{ criados: number; pulados: number; erros: number }> {
 	const r = await fetchBridge('/x-bookmarks', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ pasta, bookmarks: bookmarks.map(bookmarkParaNota) }),
+		body: JSON.stringify({ pasta, posicao, bookmarks: bookmarks.map(bookmarkParaNota) }),
 	});
 	const erroAuth = authError(r);
 	if (erroAuth) throw erroAuth;

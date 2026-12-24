@@ -8,6 +8,7 @@ import { debounce } from './utils/debounce';
 import { Settings } from './types/types';
 import { debugLog } from './utils/debug';
 import { estaLogadoNoX, buscarBookmarks, observarQueryId, pluginDisponivel, enviarPelaPonte, DEFAULT_X_BOOKMARK_FOLDER, podeAvancarMarcador, BridgeAuthenticationError } from './utils/x-bookmarks';
+import { atenderPedidoDaPonte } from './utils/bridge-requests';
 import { buscarSalvosInstagram, enviarSalvosInstagram, DEFAULT_INSTAGRAM_SAVED_FOLDER } from './utils/instagram-saved';
 import { createInstagramSyncController, INSTAGRAM_SYNC_STORAGE_KEY } from './utils/instagram-sync';
 import { startInstagramSyncPinned } from './utils/instagram-sync-start';
@@ -383,6 +384,8 @@ browser.runtime.onMessage.addListener((request: unknown) => {
 		});
 });
 
+browser.runtime.onMessage.addListener(atenderPedidoDaPonte);
+
 browser.runtime.onMessage.addListener((request: unknown, sender: browser.Runtime.MessageSender, sendResponse: (response?: any) => void): true | undefined => {
 	if (typeof request === 'object' && request !== null) {
 		const typedRequest = request as { action: string; isActive?: boolean; hasHighlights?: boolean; tabId?: number; text?: string; section?: string; readerUrl?: string };
@@ -501,7 +504,7 @@ browser.runtime.onMessage.addListener((request: unknown, sender: browser.Runtime
 					for (let end = r.novos.length; end > 0; end -= 100) {
 						if (xSyncCancelado) break;
 						const start = Math.max(0, end - 100);
-						const p = await enviarPelaPonte(r.novos.slice(start, end), pasta);
+						const p = await enviarPelaPonte(r.novos.slice(start, end), pasta, start);
 						res.salvos += p.criados;
 						res.pulados += p.pulados;
 						res.erros += p.erros;

@@ -6,11 +6,15 @@ Sincronização dos bookmarks do X pela extensão até notas na galeria com cari
 ## Requirements
 
 ### Requirement: Envio em lotes
-A extensão MUST enviar os bookmarks novos à ponte em lotes de no máximo 100 itens, em ordem, acumulando criados, pulados e erros. O marcador de progresso do sync MUST avançar só depois que todos os lotes forem aceitos.
+A extensão MUST enviar os bookmarks novos à ponte em lotes de no máximo 100 itens, do mais antigo para o mais novo, acumulando criados, pulados e erros. Cada lote MUST dizer em `posicao` quantos itens mais novos vêm antes dele na lista inteira, para que o aplicativo mantenha a ordem entre lotes. O mesmo vale para os salvos do Instagram. O marcador de progresso do sync MUST avançar só depois que todos os lotes forem aceitos.
 
 #### Scenario: Primeira sync com 10.001 bookmarks
 - **WHEN** a conta tem 10.001 bookmarks novos
 - **THEN** todos são enviados em lotes aceitos pela ponte e o resumo soma os resultados de todos os lotes
+
+#### Scenario: Ordem entre lotes
+- **WHEN** 201 bookmarks são enviados
+- **THEN** os lotes têm 100, 100 e 1 itens e `posicao` 101, 1 e 0
 
 #### Scenario: Falha no meio
 - **WHEN** o terceiro lote falha

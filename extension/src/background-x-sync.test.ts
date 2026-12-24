@@ -208,6 +208,8 @@ describe('background X bookmark sync message', () => {
 		testState.sendBookmarks.mockImplementation(async (...args: unknown[]) => {
 			const batch = args[0] as typeof bookmarks;
 			sizes.push(batch.length);
+			// each batch says where it is in the whole list
+			expect(batch[0]).toBe(bookmarks[args[2] as number]);
 			return { criados: batch.length - 1, pulados: 1, erros: 0 };
 		});
 		const { response } = await dispatchXSync();

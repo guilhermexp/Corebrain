@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHmac, webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { atenderPedidoDaPonte } from '../utils/bridge-requests';
 
 const state = vi.hoisted(() => ({
   token: 'fixture-token', response: { ok: true, caminho: 'Clippings/Test.md', duplicata: false } as unknown,
@@ -15,7 +16,8 @@ vi.mock('../utils/browser-polyfill', () => ({ default: {
     sendMessage: vi.fn(async (message: { action: string }) => {
       if (message.action === 'getActiveTab') return { tabId: 1 };
       if (message.action === 'getTabInfo') return { success: true, tab: { id: 1, url: 'https://example.test/article' } };
-      return {};
+      // the background's side, as it answers this popup
+      return await atenderPedidoDaPonte(message, { url: 'popup.html' }) ?? {};
     }), onMessage: { addListener: vi.fn() } },
   storage: { local: { get: vi.fn(async () => ({ corebrain_bridge_port: 27125, corebrain_bridge_token: state.token })), onChanged: { addListener: vi.fn() } } },
 } }));

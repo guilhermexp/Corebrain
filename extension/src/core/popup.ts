@@ -28,8 +28,7 @@ import { translatePage, getMessage, setupLanguageAndDirection } from '../utils/i
 import { formatPropertyValue } from '../utils/shared';
 import { initXSync } from '../utils/x-sync-ui';
 import { initInstagramSync } from '../utils/instagram-sync-ui';
-import { jaNaGaleria, clipPelaPonte, BridgeAuthenticationError } from '../utils/x-bookmarks';
-import { BridgeUnverifiedError, BridgeProtocolError } from '../utils/bridge-settings';
+import { consultarGaleria, gravarClip, PonteFalhou } from '../utils/bridge-requests';
 
 interface ReaderModeResponse {
 	success: boolean;
@@ -100,14 +99,14 @@ function esconderAvisoDuplicata(): void {
 /**
  * Avisa uma vez que a URL ja esta na galeria; no segundo clique deixa salvar.
  *
- * Se o plugin nao responde (Obsidian fechado), jaNaGaleria devolve null e a
+ * Se o plugin nao responde (Obsidian fechado), consultarGaleria devolve null e a
  * gente SEGUE: travar o clip porque a checagem falhou seria pior que a
  * duplicata que ela evita.
  */
-async function passouNaChecagemDeDuplicata(signal?: AbortSignal): Promise<boolean> {
+async function passouNaChecagemDeDuplicata(): Promise<boolean> {
 	if (duplicataConfirmada) return true;
 	const url = currentTabId ? (await getTabInfo(currentTabId)).url || '' : '';
-	const dup = await jaNaGaleria(url, signal);
+	const dup = await consultarGaleria(url);
 	if (!dup?.existe) {
 		esconderAvisoDuplicata();
 		return true;
@@ -1425,15 +1424,13 @@ function determineMainAction() {
 
 let clipEmAndamento = false;
 
-async function comTempoLimiteDaPonte<T>(operacao: (signal: AbortSignal) => Promise<T>): Promise<T> {
-	const controller = new AbortController();
+async function comTempoLimiteDaPonte<T>(operacao: Promise<T>): Promise<T> {
 	let timer: number | undefined;
 	try {
 		return await Promise.race([
-			operacao(controller.signal),
+			operacao,
 			new Promise<never>((_, reject) => {
 				timer = window.setTimeout(() => {
-					controller.abort();
 					reject(new Error('A ponte demorou para responder. Confira o Corebrain e tente novamente.'));
 				}, 20_000);
 			}),
@@ -1468,7 +1465,7 @@ async function handleClipObsidian(): Promise<boolean> {
 	botao?.classList.add('clipping');
 	clearError();
 	try {
-		if (!(await comTempoLimiteDaPonte(passouNaChecagemDeDuplicata))) return false;
+		if (!(await comTempoLimiteDaPonte(passouNaChecagemDeDuplicata()))) return false;
 		if (generalSettings.interpreterEnabled && interpretBtn && collectPromptVariables(currentTemplate).length > 0) {
 			if (interpretBtn.classList.contains('processing')) {
 				await waitForInterpreter(interpretBtn);
@@ -1483,7 +1480,7 @@ async function handleClipObsidian(): Promise<boolean> {
 		const selectedVault = vaultDropdown.value || currentTemplate.vault || '';
 		const noteName = noteNameField?.value || '';
 		const path = pathField?.value || '';
-		await comTempoLimiteDaPonte((signal) => clipPelaPonte(fileContent, noteName, path, signal));
+		await comTempoLimiteDaPonte(gravarClip(fileContent, noteName, path));
 
 		const tabInfo = await getCurrentTabInfo();
 		await incrementStat('addToObsidian', selectedVault, path, tabInfo.url, tabInfo.title);
@@ -1493,9 +1490,10 @@ async function handleClipObsidian(): Promise<boolean> {
 		return true;
 	} catch (error) {
 		console.error('Error in handleClipObsidian:', error);
-		const message = error instanceof BridgeProtocolError
+		const motivo = error instanceof PonteFalhou ? error.motivo : 'sem-confirmacao';
+		const message = motivo === 'protocolo'
 			? 'A versão da ponte é incompatível. Atualize o plugin Corebrain e a extensão.'
-			: error instanceof BridgeAuthenticationError || error instanceof BridgeUnverifiedError
+			: motivo === 'pareamento'
 				? 'Não foi possível verificar o pareamento. Confira o token nas configurações e tente novamente.'
 				: 'Não foi possível confirmar a gravação. Confira se o Corebrain está aberto e tente novamente.';
 		mostrarErroDeCaptura(message);
