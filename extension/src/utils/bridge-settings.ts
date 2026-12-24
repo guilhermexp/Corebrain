@@ -3,6 +3,7 @@ import browser from './browser-polyfill';
 export const DEFAULT_BRIDGE_PORT = 27125;
 export const BRIDGE_PORT_KEY = 'corebrain_bridge_port';
 export const BRIDGE_TOKEN_KEY = 'corebrain_bridge_token';
+const PAIRING_FILE = 'pairing.json';
 
 export interface BridgeSettings {
 	port: number;
@@ -18,12 +19,28 @@ function normalizePort(value: unknown): number {
 	return Number.isInteger(port) && port > 0 && port < 65536 ? port : DEFAULT_BRIDGE_PORT;
 }
 
+/**
+ * What the app that installed this copy wrote beside it. Read each time: the
+ * app rewrites it when its port or key changes. It is not a web-accessible
+ * resource, so no page can read it.
+ */
+async function readPairing(): Promise<BridgeSettings | null> {
+	try {
+		const response = await fetch(browser.runtime.getURL(PAIRING_FILE), { cache: 'no-store' });
+		const pairing = await response.json() as { port?: unknown; token?: unknown } | null;
+		if (typeof pairing?.token !== 'string' || !pairing.token.trim()) return null;
+		return { port: normalizePort(pairing.port), token: pairing.token.trim() };
+	} catch {
+		return null;
+	}
+}
+
+/** The settings typed in the options page, else those of the app that installed this copy. */
 export async function getBridgeSettings(): Promise<BridgeSettings> {
 	const stored = await browser.storage.local.get([BRIDGE_PORT_KEY, BRIDGE_TOKEN_KEY]) as Record<string, unknown>;
-	return {
-		port: normalizePort(stored[BRIDGE_PORT_KEY]),
-		token: typeof stored[BRIDGE_TOKEN_KEY] === 'string' ? stored[BRIDGE_TOKEN_KEY].trim() : '',
-	};
+	const token = typeof stored[BRIDGE_TOKEN_KEY] === 'string' ? stored[BRIDGE_TOKEN_KEY].trim() : '';
+	const typed = { port: normalizePort(stored[BRIDGE_PORT_KEY]), token };
+	return token ? typed : await readPairing() ?? typed;
 }
 
 export async function saveBridgeSettings(changes: Partial<BridgeSettings>): Promise<BridgeSettings> {
@@ -32,6 +49,12 @@ export async function saveBridgeSettings(changes: Partial<BridgeSettings>): Prom
 		port: normalizePort(changes.port ?? current.port),
 		token: typeof changes.token === 'string' ? changes.token.trim() : current.token,
 	};
+	// The same as the app wrote: not kept, or a key replaced there would stop working here.
+	const pairing = await readPairing();
+	if (pairing && pairing.port === next.port && pairing.token === next.token) {
+		await browser.storage.local.remove([BRIDGE_PORT_KEY, BRIDGE_TOKEN_KEY]);
+		return next;
+	}
 	await browser.storage.local.set({
 		[BRIDGE_PORT_KEY]: next.port,
 		[BRIDGE_TOKEN_KEY]: next.token,
@@ -120,6 +143,11 @@ export async function testBridgeConnection(): Promise<BridgeConnectionResult> {
 		if (error instanceof BridgeProtocolError) return { ok: false, error: 'protocol' };
 		return { ok: false, error: 'unavailable' };
 	}
+}
+
+/** Lets the app that installed this copy know it is there. */
+export async function greetInstallingApp(): Promise<void> {
+	if (await readPairing()) await testBridgeConnection();
 }
 
 /** Wire the small pairing form in the extension options page. */

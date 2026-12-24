@@ -14,6 +14,7 @@ const testState = vi.hoisted(() => {
 			onMessage: { addListener: (listener: (...args: any[]) => any) => listeners.push(listener) },
 			onConnect: { addListener: vi.fn() },
 			onInstalled: { addListener: vi.fn() },
+			onStartup: { addListener: vi.fn() },
 		},
 		storage: {
 			local: {

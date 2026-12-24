@@ -35,6 +35,21 @@ A ponte MUST expor uma rota de desafio que, sem `Authorization`, recebe um nonce
 - **WHEN** a rota de desafio recebe nonce ausente ou fora do formato
 - **THEN** a resposta é 400 e nenhuma prova é calculada
 
+### Requirement: Pareamento escrito pelo aplicativo que instalou a extensão
+Quando a pasta da extensão contém `pairing.json` com `{port, token}`, escrito pelo aplicativo que a instalou, a extensão MUST usar esses valores sempre que nenhum token tiver sido digitado nas configurações, lendo o arquivo a cada uso. O arquivo MUST NOT ser acessível a páginas da web. Ao ser instalada e ao abrir o navegador, a extensão MUST chamar `/ping` para o aplicativo saber que ela está ativa.
+
+#### Scenario: Instalada pelo Quiet.md
+- **WHEN** o usuário carrega no navegador a pasta preparada pelo Quiet.md
+- **THEN** a extensão conecta sem que porta ou token sejam digitados
+
+#### Scenario: Chave trocada no aplicativo
+- **WHEN** o aplicativo troca a chave e reescreve `pairing.json`
+- **THEN** a próxima captura usa a chave nova
+
+#### Scenario: Token digitado
+- **WHEN** há um token digitado nas configurações da extensão
+- **THEN** ele continua valendo no lugar do arquivo
+
 ### Requirement: O popup alcança a ponte pelo segundo plano
 O popup, que vive num iframe dentro da página lida, MUST consultar e gravar pela ponte por meio do segundo plano da extensão. O segundo plano MUST atender esses pedidos somente quando vêm de uma página da própria extensão.
 

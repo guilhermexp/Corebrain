@@ -9,6 +9,7 @@ import {
   saveBridgeSettings,
   fetchBridge,
   testBridgeConnection,
+  greetInstallingApp,
 } from './bridge-settings';
 
 beforeEach(() => {
@@ -28,7 +29,8 @@ describe('Corebrain bridge settings', () => {
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
     await expect(fetchBridge('/clip', { method: 'POST', body: 'private clip' })).rejects.toMatchObject({ name: 'BridgeMissingTokenError' });
-    expect(fetcher).not.toHaveBeenCalled();
+    // only looked for the app's pairing file beside the extension
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['chrome-extension://mock-id/pairing.json']);
   });
 
   test('impostor never receives authorization or clip body', async () => {
@@ -129,5 +131,46 @@ describe('Corebrain bridge settings', () => {
       ok: true, status: 200, json: async () => ({ protocol: 1, plugin: 'clippings-gallery' }),
     }));
     await expect(testBridgeConnection()).resolves.toEqual({ ok: false, error: 'protocol' });
+  });
+
+  describe('installed by the app', () => {
+    let pairing: unknown;
+    let bridge: string[];
+    beforeEach(() => {
+      pairing = { port: 27200, token: 'from-the-app' };
+      bridge = [];
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        if (url.endsWith('/pairing.json')) { if (pairing) return Response.json(pairing); throw new TypeError('Failed to fetch'); }
+        bridge.push(new URL(url).pathname);
+        return url.includes('/prova?') ? proofResponse(url, 'from-the-app') : Response.json({ protocol: 2, plugin: 'clippings-gallery' });
+      }));
+      Object.assign(browser.storage.local, { remove: vi.fn(async () => undefined) });
+    });
+
+    test('is paired without typing, and follows a key replaced in the app', async () => {
+      vi.spyOn(browser.storage.local, 'get').mockResolvedValue({});
+      await expect(getBridgeSettings()).resolves.toEqual({ port: 27200, token: 'from-the-app' });
+      pairing = { port: 27201, token: 'replaced' };
+      await expect(getBridgeSettings()).resolves.toEqual({ port: 27201, token: 'replaced' });
+    });
+
+    test('settings typed by hand win; the app\'s own are not stored', async () => {
+      const get = vi.spyOn(browser.storage.local, 'get').mockResolvedValue({ [BRIDGE_PORT_KEY]: 27126, [BRIDGE_TOKEN_KEY]: 'typed' });
+      await expect(getBridgeSettings()).resolves.toEqual({ port: 27126, token: 'typed' });
+      get.mockResolvedValue({});
+      const set = vi.spyOn(browser.storage.local, 'set').mockResolvedValue(undefined);
+      await saveBridgeSettings({ port: 27200, token: 'from-the-app' });
+      expect(set).not.toHaveBeenCalled();
+      expect(browser.storage.local.remove).toHaveBeenCalledWith([BRIDGE_PORT_KEY, BRIDGE_TOKEN_KEY]);
+    });
+
+    test('greets the app that installed it, and no other', async () => {
+      vi.spyOn(browser.storage.local, 'get').mockResolvedValue({});
+      await greetInstallingApp();
+      expect(bridge).toEqual(['/prova', '/ping']);
+      pairing = null;
+      await greetInstallingApp();
+      expect(bridge).toHaveLength(2);
+    });
   });
 });

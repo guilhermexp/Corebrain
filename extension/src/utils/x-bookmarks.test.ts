@@ -235,7 +235,8 @@ describe('ponte com o plugin do Obsidian', () => {
 		vi.stubGlobal('fetch', fetcher);
 		await expect(jaNaGaleria('https://example.com')).resolves.toBeNull();
 		await expect(clipPelaPonte('private body', 'note', 'Clippings')).rejects.toThrow(/token/i);
-		expect(fetcher).not.toHaveBeenCalled();
+		// only the app's pairing file was looked for, never the bridge
+		expect(fetcher.mock.calls.every(([url]) => String(url).endsWith('/pairing.json'))).toBe(true);
 	});
 
 

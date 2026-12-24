@@ -49,7 +49,7 @@ class PackageReleaseTests(unittest.TestCase):
 
         package = {
             "name": "corebrain-clipper",
-            "version": "1.8.3",
+            "version": "1.8.4",
             "homepage": "https://github.com/guilhermexp/Corebrain",
             "dependencies": {
                 "dayjs": "1.11.13",
@@ -75,7 +75,7 @@ class PackageReleaseTests(unittest.TestCase):
         manifest = {
             "manifest_version": 3,
             "name": "Corebrain Web Clipper",
-            "version": "1.8.3",
+            "version": "1.8.4",
             "homepage_url": "https://github.com/guilhermexp/Corebrain",
             "action": {"default_popup": "popup.html"},
             "icons": {"16": "icons/icon16.png"},
@@ -116,7 +116,7 @@ class PackageReleaseTests(unittest.TestCase):
         artifacts = package_release.package_release(self.root, self.output)
 
         plugin_zip = self.output / "Corebrain-plugin-0.4.1.zip"
-        extension_zip = self.output / "Corebrain-extension-chrome-1.8.3.zip"
+        extension_zip = self.output / "Corebrain-extension-chrome-1.8.4.zip"
         self.assertEqual({path.name for path in artifacts}, {plugin_zip.name, extension_zip.name})
 
         with zipfile.ZipFile(plugin_zip) as archive:
@@ -174,7 +174,7 @@ class PackageReleaseTests(unittest.TestCase):
     def test_extension_notice_contains_full_production_dependency_licenses(self) -> None:
         package_release.package_release(self.root, self.output)
 
-        with zipfile.ZipFile(self.output / "Corebrain-extension-chrome-1.8.3.zip") as archive:
+        with zipfile.ZipFile(self.output / "Corebrain-extension-chrome-1.8.4.zip") as archive:
             notice = archive.read("THIRD_PARTY_NOTICES.txt").decode("utf-8")
 
         self.assertIn("dayjs@1.11.13", notice)
@@ -200,7 +200,7 @@ class PackageReleaseTests(unittest.TestCase):
 
         package_release.package_release(self.root, self.output)
 
-        with zipfile.ZipFile(self.output / "Corebrain-extension-chrome-1.8.3.zip") as archive:
+        with zipfile.ZipFile(self.output / "Corebrain-extension-chrome-1.8.4.zip") as archive:
             names = archive.namelist()
         self.assertFalse(any(name == "data.json" or name.endswith(".map") for name in names))
         self.assertFalse(any(name.startswith("node_modules/") for name in names))
@@ -230,7 +230,7 @@ class PackageReleaseTests(unittest.TestCase):
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
         package_release.package_release(self.root, self.output, include_firefox=True)
-        firefox_zip = self.output / "Corebrain-extension-firefox-development-1.8.3.zip"
+        firefox_zip = self.output / "Corebrain-extension-firefox-development-1.8.4.zip"
         self.assertTrue(firefox_zip.exists())
 
         package_release.package_release(self.root, self.output, include_firefox=False)

@@ -9,6 +9,7 @@ import { Settings } from './types/types';
 import { debugLog } from './utils/debug';
 import { estaLogadoNoX, buscarBookmarks, observarQueryId, pluginDisponivel, enviarPelaPonte, DEFAULT_X_BOOKMARK_FOLDER, podeAvancarMarcador, BridgeAuthenticationError } from './utils/x-bookmarks';
 import { atenderPedidoDaPonte } from './utils/bridge-requests';
+import { greetInstallingApp } from './utils/bridge-settings';
 import { buscarSalvosInstagram, enviarSalvosInstagram, DEFAULT_INSTAGRAM_SAVED_FOLDER } from './utils/instagram-saved';
 import { createInstagramSyncController, INSTAGRAM_SYNC_STORAGE_KEY } from './utils/instagram-sync';
 import { startInstagramSyncPinned } from './utils/instagram-sync-start';
@@ -1102,7 +1103,9 @@ browser.contextMenus.onClicked.addListener(async (info, tab) => {
 
 browser.runtime.onInstalled.addListener(() => {
 	debouncedUpdateContextMenu(-1); // Use a dummy tabId for initial creation
+	void greetInstallingApp();
 });
+browser.runtime.onStartup.addListener(() => { void greetInstallingApp(); });
 
 async function isSidePanelOpen(windowId: number): Promise<boolean> {
 	return sidePanelOpenWindows.has(windowId);
