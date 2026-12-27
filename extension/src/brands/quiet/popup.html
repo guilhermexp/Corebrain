@@ -60,20 +60,28 @@
 
 		<nav class="q-importar" aria-labelledby="q-importar-titulo">
 			<h2 id="q-importar-titulo">Trazer seus salvos</h2>
-			<a href="#" id="instagram-sync" class="q-linha">
-				<svg class="q-marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.6" r=".6" fill="currentColor"/></svg>
-				<span>Instagram</span>
-			</a>
-			<div id="instagram-sync-status" class="instagram-sync-status is-hidden" role="status" aria-live="polite">
-				<details class="sync-details"><summary id="instagram-sync-summary">Instagram</summary><span id="instagram-sync-texto"></span></details>
-				<a href="#" id="instagram-sync-cancelar" class="instagram-sync-cancelar is-hidden">Cancelar</a>
-				<div class="instagram-sync-barra"><div id="instagram-sync-progresso"></div></div>
+			<div class="q-importacao">
+				<a href="#" id="instagram-sync" class="q-linha">
+					<svg class="q-marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.6" r=".6" fill="currentColor"/></svg>
+					<span>Instagram</span>
+				</a>
+				<button type="button" id="instagram-sync-cancelar" class="q-acao is-hidden">Cancelar</button>
+				<button type="button" id="instagram-sync-repetir" class="q-acao is-hidden">Tentar de novo</button>
 			</div>
-			<a href="#" id="x-sync" class="q-linha"><svg class="q-marca" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span>Bookmarks do X</span></a>
-			<div id="x-sync-status" class="x-sync-status is-hidden" role="status" aria-live="polite">
-				<details class="sync-details"><summary id="x-sync-summary">X</summary><span id="x-sync-texto"></span></details>
-				<a href="#" id="x-sync-cancelar" class="x-sync-cancelar">Cancelar</a>
-				<div class="x-sync-barra"><div id="x-sync-progresso"></div></div>
+			<div id="instagram-sync-status" class="q-andamento is-hidden">
+				<p class="q-andamento-linha"><span id="instagram-sync-texto" role="status"></span><span id="instagram-sync-contagem" class="q-andamento-contagem"></span></p>
+				<div class="instagram-sync-barra q-trilho" role="progressbar" aria-labelledby="instagram-sync-texto" aria-valuemin="0" aria-valuemax="100"><div id="instagram-sync-progresso"></div></div>
+				<p id="instagram-sync-detalhe" class="q-andamento-detalhe"></p>
+			</div>
+			<div class="q-importacao">
+				<a href="#" id="x-sync" class="q-linha"><svg class="q-marca" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span>Bookmarks do X</span></a>
+				<button type="button" id="x-sync-cancelar" class="q-acao is-hidden">Cancelar</button>
+				<button type="button" id="x-sync-repetir" class="q-acao is-hidden">Tentar de novo</button>
+			</div>
+			<div id="x-sync-status" class="q-andamento is-hidden">
+				<p class="q-andamento-linha"><span id="x-sync-texto" role="status"></span><span id="x-sync-contagem" class="q-andamento-contagem"></span></p>
+				<div class="x-sync-barra q-trilho" role="progressbar" aria-labelledby="x-sync-texto" aria-valuemin="0" aria-valuemax="100"><div id="x-sync-progresso"></div></div>
+				<p id="x-sync-detalhe" class="q-andamento-detalhe"></p>
 			</div>
 		</nav>
 

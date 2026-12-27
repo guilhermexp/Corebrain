@@ -301,7 +301,7 @@ button.mod-cta, .btn.mod-cta { box-shadow: none !important; }
 	#capture-options { display: flex; flex-direction: column; gap: 6px; label { font-size: 12px; line-height: 16px; color: var(--text-muted); } }
 	#template-select { height: 32px; margin: 0; padding: 0 28px 0 10px; border-radius: 10px; color: var(--text-normal); box-shadow: var(--input-shadow); background-color: var(--interactive-normal); font-size: 14px; font-weight: 400; }
 
-	.q-aviso, .aviso-duplicata, .x-sync-status, .instagram-sync-status {
+	.q-aviso, .aviso-duplicata {
 		margin: 0; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--q-muted); font-size: 13px; line-height: 18px;
 	}
 	.q-aviso { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; color: var(--text-muted);
@@ -313,13 +313,37 @@ button.mod-cta, .btn.mod-cta { box-shadow: none !important; }
 	#popup-error.error-message { flex: none; height: auto; margin: 0; padding: 0; justify-content: flex-start; text-align: left; font-size: 13px; line-height: 18px; color: var(--q-danger); }
 	.q-aviso:not([hidden]) ~ .error-message { display: none !important; }
 
-	.x-sync-status, .instagram-sync-status { margin: 4px 0; }
-	.sync-details summary { cursor: pointer; border-radius: 6px; }
-	.sync-details > span { display: block; margin-top: 4px; color: var(--text-muted); overflow-wrap: anywhere; }
-	.tem-erro .sync-details summary { color: var(--q-danger); }
-	.x-sync-cancelar, .instagram-sync-cancelar { display: inline-block; margin-top: 4px; color: var(--text-muted); font-size: 12px; }
-	.x-sync-barra, .instagram-sync-barra { margin-top: 8px; background: var(--color-base-25); }
-	.tem-erro .x-sync-barra, .tem-erro .instagram-sync-barra { display: none; }
+	/* Uma importacao em andamento: continua a propria linha, alinhada ao nome. */
+	.q-importacao { display: flex; align-items: center; gap: 4px;
+		.q-linha { flex: 1; min-width: 0; margin-inline-end: 0; }
+		&:not(:has(.q-acao:not(.is-hidden))) .q-linha { margin-inline-end: -8px; }
+		#x-sync.esta-sincronizando, #instagram-sync.esta-sincronizando { opacity: 1; pointer-events: none; }
+	}
+	.q-acao {
+		flex: none; width: auto; height: 24px; margin-inline-end: -8px; padding: 0 8px; border: 0; border-radius: 8px;
+		background: transparent; box-shadow: none; color: var(--text-muted); font-size: 12px; font-weight: 400;
+		&:hover { background: var(--q-hover); color: var(--text-normal); }
+		&:focus:not(:focus-visible) { box-shadow: none; }
+	}
+	.q-andamento {
+		padding: 0 0 10px 25px; font-size: 12px; line-height: 16px;
+		p { margin: 0; }
+		&[data-fase='pronto'], &[data-fase='parcial'], &[data-fase='erro'] {
+			#instagram-sync-texto, #x-sync-texto { color: var(--text-normal); }
+			.q-andamento-linha::before { content: ''; flex: none; align-self: center; width: 6px; height: 6px; border-radius: 50%; background: var(--q-danger); }
+		}
+		&[data-fase='pronto'] .q-andamento-linha::before { background: var(--q-ok); }
+	}
+	.q-andamento-linha { display: flex; align-items: baseline; gap: 6px; color: var(--text-muted); }
+	.q-andamento-contagem { margin-inline-start: auto; color: var(--text-normal); font-variant-numeric: tabular-nums; white-space: nowrap; &:empty { display: none; } }
+	.q-andamento-detalhe { margin-top: 6px !important; color: var(--text-muted); overflow-wrap: anywhere; &:empty { display: none; } }
+	.q-andamento:is([data-fase='pronto'], [data-fase='parcial'], [data-fase='erro']) .q-andamento-detalhe { margin-top: 2px !important; padding-inline-start: 12px; }
+	.q-trilho {
+		height: 4px; margin-top: 8px; border-radius: 2px; overflow: hidden; background: var(--q-muted);
+		> div { height: 100%; border-radius: 2px; background: var(--q-primary); transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+		/* Ainda sem total: um trecho corre pelo trilho. */
+		> div.indeterminado { width: 32% !important; transition: none; animation: q-procurando 1.5s cubic-bezier(.45, 0, .55, 1) infinite; }
+	}
 
 	.variables-panel #variables-search { border-radius: 10px; }
 	.variables-panel { margin-inline: -16px; border-top: 1px solid var(--divider-color); max-height: 260px; }
@@ -381,6 +405,9 @@ body:is(.quiet-popup, .quiet-painel):not(.q-teclado) #clip-btn:focus-visible { o
 	.variables-panel { flex: 1; min-height: 0; max-height: none; margin-bottom: -16px; }
 }
 
+@keyframes q-procurando { from { transform: translateX(-100%); } to { transform: translateX(313%); } }
+
 @media (prefers-reduced-motion: reduce) {
 	* { transition: none !important; }
+	.q-trilho > div.indeterminado { width: 100% !important; opacity: .35; animation: none !important; }
 }

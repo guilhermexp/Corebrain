@@ -9,6 +9,7 @@ import { porMarca } from './brand';
  */
 
 import browser from './browser-polyfill';
+import { cortar, semMeioCaractere } from './cortar';
 import { fetchBridge, BridgeUnverifiedError, BridgeProtocolError } from './bridge-settings';
 
 export interface InstagramSavedPost {
@@ -431,17 +432,17 @@ function cleanNoteName(name: string): string {
 /** Convert one normalized post into the same `{nome, conteudo, source}` shape the bridge accepts for X. */
 export function instagramParaNota(post: InstagramSavedPost): InstagramBridgeNote {
 	const source = canonicalInstagramUrl(post.url);
-	const text = String(post.texto || '').trim();
+	const text = semMeioCaractere(String(post.texto || '')).trim();
 	const username = String(post.autor || '').trim();
 	const authorName = String(post.nomeAutor || username).trim();
 	const date = normalizePublishedDate(post.criadoEm || '');
 	const media = Array.isArray(post.midia)
 		? post.midia.map(instagramImageUrl).filter((url, index, all) => !!url && all.indexOf(url) === index)
 		: [];
-	const title = text.slice(0, 80) + (text.length > 80 ? '…' : '') || username || post.id;
-	const description = text.slice(0, 300);
+	const title = cortar(text, 80) + (text.length > 80 ? '…' : '') || username || post.id;
+	const description = cortar(text, 300);
 	const yaml = (value: string) => JSON.stringify(value ?? '');
-	const nameBase = text.replace(/\s+/g, ' ').slice(0, 60) || post.id || 'saved post';
+	const nameBase = cortar(text.replace(/\s+/g, ' '), 60) || post.id || 'saved post';
 	const name = cleanNoteName(`@${username || 'Instagram'} - ${nameBase}`);
 	const frontmatter = [
 		'---',

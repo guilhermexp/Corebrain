@@ -169,6 +169,11 @@ describe('bookmarkParaNota', () => {
 		expect(JSON.parse(linha.slice('  - '.length))).toBe('O "Cara" \\ da Silva');
 	});
 
+	test('o texto sai com > e &, nao com os codigos que o X manda', () => {
+		const { conteudo } = bookmarkParaNota({ ...base, texto: 'scores 0 to 8 &gt; breaks down R&amp;D, literal &amp;gt;' });
+		expect(conteudo).toContain('scores 0 to 8 > breaks down R&D, literal &gt;');
+	});
+
 	test('tira o encurtador t.co do texto', () => {
 		expect(bookmarkParaNota(base).conteudo).not.toContain('t.co/abc');
 	});
@@ -227,6 +232,42 @@ describe('ponte com o plugin do Obsidian', () => {
 	test('erro do plugin vira excecao, pra cair no fallback', async () => {
 		stubBridgeFetch(vi.fn(async () => ({ ok: false, status: 500 })));
 		await expect(enviarPelaPonte([bm], 'p')).rejects.toThrow(/500/);
+	});
+
+	test('nenhum bookmark leva meio emoji nem nome maior do que a ponte aceita', async () => {
+		const textos = ['a'.repeat(59) + '😀 fim', 'b'.repeat(79) + '😀 fim', 'c'.repeat(299) + '😀 fim', '漢'.repeat(200), 'solto \ud83d aqui'];
+		for (const texto of textos) {
+			const nota = bookmarkParaNota({ ...bm, autor: 'conta_com_nome15', texto });
+			expect(JSON.stringify(nota)).not.toMatch(/\\u+d[89a-f]/i);
+			expect(new TextEncoder().encode(nota.nome).length).toBeLessThanOrEqual(180);
+		}
+	});
+
+	test('um item que o app recusa nao leva o lote junto, e os outros guardam a posicao', async () => {
+		const gravados: Array<[string, number]> = [];
+		stubBridgeFetch(vi.fn(async (_url: string, opts: RequestInit) => {
+			const { posicao, bookmarks } = JSON.parse(String(opts.body));
+			if (bookmarks.some((b: any) => b.source.endsWith('/37'))) return { ok: false, status: 400 };
+			bookmarks.forEach((b: any, i: number) => gravados.push([b.source.split('/').pop(), posicao + i]));
+			return { ok: true, status: 200, json: async () => ({ criados: bookmarks.length, pulados: 0, erros: 0 }) };
+		}));
+		const cem = Array.from({ length: 100 }, (_, i) => ({ ...bm, id: String(i), url: `https://x.com/a/status/${i}` }));
+		expect(await enviarPelaPonte(cem, 'p', 500)).toEqual({ criados: 99, pulados: 0, erros: 1 });
+		expect(gravados.every(([id, posicao]) => posicao === 500 + Number(id))).toBe(true);
+	});
+
+	test('espera e tenta de novo quando o app nao responde na hora', async () => {
+		const espera = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((f: () => void) => { queueMicrotask(f); return 0; }) as any);
+		try {
+			let vezes = 0;
+			stubBridgeFetch(vi.fn(async () => {
+				if (++vezes === 1) throw new TypeError('Failed to fetch');
+				if (vezes === 2) return { ok: false, status: 503 };
+				return { ok: true, status: 200, json: async () => ({ criados: 1, pulados: 0, erros: 0 }) };
+			}));
+			expect(await enviarPelaPonte([bm], 'p')).toEqual({ criados: 1, pulados: 0, erros: 0 });
+			expect(vezes).toBe(3);
+		} finally { espera.mockRestore(); }
 	});
 });
 	test('unpaired clipping refuses to send the page without a token', async () => {

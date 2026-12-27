@@ -7,6 +7,7 @@ import { porMarca } from './brand';
  * logado — consegue chamar o mesmo endpoint com o cookie da sessao.
  */
 
+import { cortar, semMeioCaractere } from './cortar';
 import { debugLog } from './debug';
 import { fetchBridge, isCompatibleBridge, BridgeUnverifiedError, BridgeProtocolError, BridgeMissingTokenError } from './bridge-settings';
 
@@ -211,7 +212,8 @@ function extrairTweet(entry: any): XBookmark | null {
 		autor,
 		nomeAutor,
 		texto: textoLongo || legacy.full_text || '',
-		url: autor && id ? `https://x.com/${autor}/status/${id}` : '',
+		// sem autor (conta suspensa ou protegida) o X ainda abre pelo numero
+		url: id ? `https://x.com/${autor || 'i'}/status/${id}` : '',
 		criadoEm: legacy.created_at || '',
 		midia,
 		links,
@@ -267,17 +269,23 @@ async function buscarPagina(queryId: string, ct0: string, cursor?: string) {
 	return { bookmarks, cursor: proximo?.content?.value as string | undefined };
 }
 
+/** O X manda o texto com `&gt;`, `&lt;` e `&amp;`; `&amp;` por ultimo, para `&amp;gt;` continuar sendo o texto `&gt;`. */
+function semEntidades(s: string): string {
+	return s.replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+}
+
 function limparTexto(s: string): string {
-	return (s || '').replace(/https:\/\/t\.co\/\w+/g, '').replace(/\s+/g, ' ').trim();
+	return semEntidades(s || '').replace(/https:\/\/t\.co\/\w+/g, '').replace(/\s+/g, ' ').trim();
 }
 
 function nomeDaNota(b: XBookmark): string {
-	const base = limparTexto(b.texto).slice(0, 60) || b.id;
-	return `@${b.autor} - ${base}`.replace(/[\\/:*?"<>|#^[\]]/g, '').trim();
+	const base = cortar(limparTexto(b.texto), 60) || b.id;
+	// a ponte recusa o lote inteiro por um nome longo demais (texto em japones passa de 180 bytes)
+	return normalizarNomeDaPonte(b.autor ? `@${b.autor} - ${base}` : base);
 }
 
 export function bookmarkParaNota(b: XBookmark): { nome: string; conteudo: string; source: string } {
-	const texto = limparTexto(b.texto);
+	const texto = semMeioCaractere(limparTexto(b.texto));
 	const data = (() => {
 		const d = new Date(b.criadoEm);
 		return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
@@ -286,7 +294,7 @@ export function bookmarkParaNota(b: XBookmark): { nome: string; conteudo: string
 
 	const fm = [
 		'---',
-		`title: ${y(texto.slice(0, 80) + (texto.length > 80 ? '…' : '') || b.autor)}`,
+		`title: ${y(cortar(texto, 80) + (texto.length > 80 ? '…' : '') || b.autor || b.id)}`,
 		`source: ${y(b.url)}`,
 		// texto puro, sem [[ ]]: wikilink de autor cria uma nota fantasma por pessoa
 		// (eram 1163 no grafo do vault). E passa pelo y() como todo campo: nome com
@@ -294,7 +302,7 @@ export function bookmarkParaNota(b: XBookmark): { nome: string; conteudo: string
 		`author:\n  - ${y(b.nomeAutor || b.autor)}`,
 		`published: ${data}`,
 		`created: ${data}`,
-		`description: ${y(texto.slice(0, 300))}`,
+		`description: ${y(cortar(texto, 300))}`,
 		'tags:\n  - "x-bookmark"',
 		...(b.midia.length ? [`image: ${y(b.midia[0])}`] : []),
 		'---',
@@ -304,7 +312,7 @@ export function bookmarkParaNota(b: XBookmark): { nome: string; conteudo: string
 		...b.midia.map((m) => `![](${m})`),
 		...(b.links.length ? ['', '## Links', '', ...b.links.map((l) => `- ${l}`)] : []),
 		'',
-		`[Ver no X](${b.url}) · @${b.autor}`,
+		`[Ver no X](${b.url})${b.autor ? ` · @${b.autor}` : ''}`,
 		'',
 	];
 	// source vai junto: e por ele que o plugin deduplica, nao pelo nome do
@@ -365,6 +373,24 @@ export async function pluginDisponivel(): Promise<boolean> {
 	}
 }
 
+const ESPERAS_DO_LOTE_MS = [1_000, 3_000, 6_000];
+
+/** Repetir e seguro: o app pula os enderecos que ja guardou. */
+async function postarLote(body: string): Promise<Response> {
+	for (let tentativa = 0; ; tentativa++) {
+		const ultima = tentativa >= ESPERAS_DO_LOTE_MS.length;
+		try {
+			const r = await fetchBridge('/x-bookmarks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+			if (r.status !== 503 || ultima) return r;
+		} catch (e) {
+			// `fetch` so lanca TypeError quando ninguem respondeu
+			if (!(e instanceof TypeError)) throw e;
+			if (ultima) throw new Error(porMarca('O Obsidian parou de responder. Abra o app e sincronize de novo: o que já entrou é pulado.', 'O Quiet parou de responder. Abra o app e tente de novo: o que já entrou é pulado.'));
+		}
+		await new Promise((resolve) => setTimeout(resolve, ESPERAS_DO_LOTE_MS[tentativa]));
+	}
+}
+
 /**
  * Caminho preferido: manda tudo de uma vez pro plugin do Obsidian, que escreve
  * com a API do vault.
@@ -382,13 +408,22 @@ export async function enviarPelaPonte(
 	pasta = DEFAULT_X_BOOKMARK_FOLDER,
 	posicao = 0,
 ): Promise<{ criados: number; pulados: number; erros: number }> {
-	const r = await fetchBridge('/x-bookmarks', {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ pasta, posicao, bookmarks: bookmarks.map(bookmarkParaNota) }),
-	});
+	const r = await postarLote(JSON.stringify({ pasta, posicao, bookmarks: bookmarks.map(bookmarkParaNota) }));
 	const erroAuth = authError(r);
 	if (erroAuth) throw erroAuth;
+	if (r.status === 400 || r.status === 413) {
+		// Um item que o app nao aceita derruba o lote: divide ate sobrar so ele.
+		// Os mais antigos vao antes, como no resto do envio.
+		if (bookmarks.length <= 1) return { criados: 0, pulados: 0, erros: bookmarks.length };
+		const meio = bookmarks.length >> 1;
+		const antigos = await enviarPelaPonte(bookmarks.slice(meio), pasta, posicao + meio);
+		const recentes = await enviarPelaPonte(bookmarks.slice(0, meio), pasta, posicao);
+		return {
+			criados: antigos.criados + recentes.criados,
+			pulados: antigos.pulados + recentes.pulados,
+			erros: antigos.erros + recentes.erros,
+		};
+	}
 	if (!r.ok) throw new Error(porMarca(`plugin respondeu ${r.status}`, new BridgeRequestError(r.status).message));
 	return await r.json();
 }

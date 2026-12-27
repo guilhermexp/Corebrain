@@ -14,6 +14,7 @@ import { greetInstallingApp } from './utils/bridge-settings';
 import { buscarSalvosInstagram, enviarSalvosInstagram, DEFAULT_INSTAGRAM_SAVED_FOLDER } from './utils/instagram-saved';
 import { createInstagramSyncController, INSTAGRAM_SYNC_STORAGE_KEY } from './utils/instagram-sync';
 import { startInstagramSyncPinned } from './utils/instagram-sync-start';
+import { emAndamento, novoAndamento, type Andamento } from './utils/sync-view';
 import { incrementStat } from './utils/storage-utils';
 import { precisaFallbackWebRequest } from './utils/webrequest-guard';
 
@@ -124,6 +125,16 @@ if (typeof browser !== 'undefined' && precisaFallbackWebRequest({
 
 let xSyncCancelado = false;
 let xSyncEmAndamento = false;
+const X_SYNC_STATUS_KEY = 'x_bookmarks_andamento';
+let xSyncStatus: Andamento | undefined;
+
+/** O painel fecha no meio: o que ele mostraria fica aqui, e o resultado sobrevive ao service worker dormir. */
+function anotarXSync(status: Andamento): void {
+	xSyncStatus = status;
+	browser.runtime.sendMessage({ action: 'x-bookmarks-andamento', andamento: status }).catch(() => {});
+	if (!emAndamento(status)) void browser.storage.session?.set({ [X_SYNC_STATUS_KEY]: status }).catch(() => {});
+}
+
 const X_SYNC_BRIDGE_REQUIRED_ERROR = isQuiet
 	? 'O Quiet não respondeu. Abra o app e confira a conexão em Settings › Clippings antes de tentar de novo.'
 	: 'Sincronização do X cancelada: abra o Obsidian, ative o plugin Corebrain e confira o pareamento da extensão antes de tentar novamente.';
@@ -462,7 +473,16 @@ browser.runtime.onMessage.addListener((request: unknown, sender: browser.Runtime
 
 		if (typedRequest.action === 'x-bookmarks-cancelar') {
 			xSyncCancelado = true;
+			if (xSyncStatus && emAndamento(xSyncStatus)) anotarXSync({ ...xSyncStatus, cancelando: true, em: Date.now() });
 			sendResponse({ ok: true });
+			return true;
+		}
+
+		if (typedRequest.action === 'x-bookmarks-andamento-atual') {
+			(async () => {
+				const guardado = xSyncStatus ? undefined : await browser.storage.session?.get(X_SYNC_STATUS_KEY).catch(() => undefined);
+				sendResponse({ andamento: xSyncStatus ?? guardado?.[X_SYNC_STATUS_KEY] });
+			})();
 			return true;
 		}
 
@@ -474,8 +494,14 @@ browser.runtime.onMessage.addListener((request: unknown, sender: browser.Runtime
 			}
 			xSyncEmAndamento = true;
 			(async () => {
+				const res = { salvos: 0, pulados: 0, erros: 0 };
+				const falhar = (error: string) => {
+					anotarXSync({ ...(xSyncStatus ?? novoAndamento('erro')), ...res, fase: 'erro', erro: error, cancelando: false, em: Date.now() });
+					sendResponse({ success: false, error });
+				};
 				try {
 					xSyncCancelado = false;
+					anotarXSync(novoAndamento('buscando'));
 					const st = await browser.storage.local.get(['x_bookmarks_last_id', 'x_bookmarks_pasta']);
 					const ultimo = st.x_bookmarks_last_id as string | undefined;
 					const pasta = (st.x_bookmarks_pasta as string) || DEFAULT_X_BOOKMARK_FOLDER;
@@ -484,27 +510,24 @@ browser.runtime.onMessage.addListener((request: unknown, sender: browser.Runtime
 					// only to discard the batch after an auth failure.
 					const ponteDisponivel = await pluginDisponivel();
 					if (!ponteDisponivel) {
-						return sendResponse({
-							success: false,
-							error: X_SYNC_BRIDGE_REQUIRED_ERROR,
-						});
+						return falhar(X_SYNC_BRIDGE_REQUIRED_ERROR);
 					}
 
-					const r = await buscarBookmarks(ultimo, (qtd, pagina) => {
-						browser.runtime.sendMessage({ action: 'x-bookmarks-progress', qtd, pagina }).catch(() => {});
-					}, Infinity, () => xSyncCancelado);
+					const r = await buscarBookmarks(ultimo, (qtd) => anotarXSync(novoAndamento('buscando', { encontrados: qtd, cancelando: xSyncCancelado })), Infinity, () => xSyncCancelado);
 
-					if (xSyncCancelado) return sendResponse({ success: true, salvos: 0, erros: 0, cancelado: true });
+					if (xSyncCancelado) {
+						anotarXSync(novoAndamento('cancelado'));
+						return sendResponse({ success: true, salvos: 0, erros: 0, cancelado: true });
+					}
 
-					browser.runtime.sendMessage({
-						action: 'x-bookmarks-saving', feitos: 0, total: r.novos.length, viaPlugin: true,
-					}).catch(() => {});
+					const total = r.novos.length;
+					const salvando = (feitos: number) => anotarXSync(novoAndamento('salvando', { encontrados: total, feitos, total, ...res, cancelando: xSyncCancelado }));
+					if (total) salvando(0);
 					// O sync em lote depende do plugin para deduplicar URLs. Nunca grave
 					// por obsidian:// como fallback: isso abre o app por bookmark e cria
 					// cópias sem a checagem da galeria.
 					// O plugin grava cada lote do mais antigo ao mais recente;
 					// envie primeiro os lotes do fim para preservar a ordem global.
-					const res = { salvos: 0, pulados: 0, erros: 0 };
 					for (let end = r.novos.length; end > 0; end -= 100) {
 						if (xSyncCancelado) break;
 						const start = Math.max(0, end - 100);
@@ -512,19 +535,21 @@ browser.runtime.onMessage.addListener((request: unknown, sender: browser.Runtime
 						res.salvos += p.criados;
 						res.pulados += p.pulados;
 						res.erros += p.erros;
-						browser.runtime.sendMessage({
-							action: 'x-bookmarks-saving', feitos: r.novos.length - start,
-							total: r.novos.length, viaPlugin: true,
-						}).catch(() => {});
-						if (p.erros > 0) break;
+						salvando(total - start);
+						// Uns poucos recusados nao seguram os outros; um lote inteiro sim.
+						if (p.erros > 0 && p.erros >= end - start) break;
 					}
-					if (xSyncCancelado) return sendResponse({ success: true, ...res, cancelado: true });
+					if (xSyncCancelado) {
+						anotarXSync(novoAndamento('cancelado', { total, ...res }));
+						return sendResponse({ success: true, ...res, cancelado: true });
+					}
 
 					// Advance only when every fetched bookmark was either created or
 					// already present. Partial failures must remain pending next run.
 					if (podeAvancarMarcador(r.novos.length, res.salvos, res.pulados, res.erros, r.alcancouFim)) {
 						await browser.storage.local.set({ x_bookmarks_last_id: r.novos[0].id });
 					}
+					anotarXSync(novoAndamento(res.erros > 0 || !r.alcancouFim ? 'parcial' : 'pronto', { total, ...res }));
 					sendResponse({
 						success: true,
 						...res,
@@ -533,10 +558,7 @@ browser.runtime.onMessage.addListener((request: unknown, sender: browser.Runtime
 						paginas: r.paginas,
 					});
 				} catch (e) {
-					const error = e instanceof BridgeAuthenticationError
-						? X_SYNC_BRIDGE_REQUIRED_ERROR
-						: (e as Error).message;
-					sendResponse({ success: false, error });
+					falhar(e instanceof BridgeAuthenticationError ? X_SYNC_BRIDGE_REQUIRED_ERROR : (e as Error).message);
 				} finally {
 					xSyncEmAndamento = false;
 				}

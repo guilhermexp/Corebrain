@@ -1,7 +1,8 @@
-import { porMarca } from './brand';
+import { isQuiet, porMarca } from './brand';
 import { panelSourceTabId } from './panel-context';
 import browser from 'webextension-polyfill';
 import type { InstagramSyncPhase, InstagramSyncStatus } from './instagram-sync';
+import { novoAndamento, pintarAndamento, PRAZO_DO_RESULTADO_MS, type Andamento, type FaseDaImportacao } from './sync-view';
 
 const RUNTIME_MESSAGE_TIMEOUT_MS = 10_000;
 const PHASE_ORDER: Record<InstagramSyncPhase, number> = {
@@ -130,6 +131,27 @@ function statusMaisRecente(status: InstagramSyncStatus, anterior?: InstagramSync
 		|| status.errors > anterior.errors;
 }
 
+const FASES: Record<Exclude<InstagramSyncPhase, 'idle'>, FaseDaImportacao> = {
+	'checking-bridge': 'conferindo',
+	fetching: 'buscando',
+	saving: 'salvando',
+	complete: 'pronto',
+	partial: 'parcial',
+	interrupted: 'parcial',
+	cancelled: 'cancelado',
+	error: 'erro',
+};
+
+function paraAndamento(status: InstagramSyncStatus): Andamento | undefined {
+	if (status.phase === 'idle') return undefined;
+	return novoAndamento(FASES[status.phase], {
+		encontrados: status.found, feitos: status.processed, total: status.total,
+		salvos: status.created, pulados: status.skipped, erros: status.errors,
+		cancelando: status.cancelRequested,
+		erro: [status.error, ...status.warnings].filter(Boolean).join(' ') || undefined,
+	});
+}
+
 function render(status: InstagramSyncStatus, startPendente = false): void {
 	const caixa = el('instagram-sync-status');
 	const texto = el('instagram-sync-texto');
@@ -141,6 +163,12 @@ function render(status: InstagramSyncStatus, startPendente = false): void {
 	botao?.classList.toggle('esta-sincronizando', bloqueado);
 	botao?.setAttribute('aria-disabled', String(bloqueado));
 	cancelar?.classList.toggle('is-hidden', !status.running);
+	if (isQuiet) {
+		const andamento = paraAndamento(status);
+		if (andamento) pintarAndamento('instagram-sync', 'Instagram', andamento);
+		else caixa.classList.add('is-hidden');
+		return;
+	}
 
 	const mensagem = formatInstagramSyncStatus(status);
 	if (!mensagem) {
@@ -166,6 +194,14 @@ function mostrarErro(texto: string, status?: InstagramSyncStatus, startPendente 
 	const botao = el<HTMLAnchorElement>('instagram-sync');
 	const cancelar = el<HTMLAnchorElement>('instagram-sync-cancelar');
 	if (!caixa || !mensagem) return;
+	if (isQuiet) {
+		pintarAndamento('instagram-sync', 'Instagram', novoAndamento('erro', { erro: texto }));
+		// O service worker pode seguir importando: so uma nova tentativa fica liberada quando ele parou.
+		const ocupado = !!status?.running || startPendente;
+		botao?.classList.toggle('esta-sincronizando', ocupado);
+		botao?.setAttribute('aria-disabled', String(ocupado));
+		return;
+	}
 	caixa.classList.remove('is-hidden');
 	caixa.classList.add('tem-erro');
 	caixa.classList.toggle('esta-sincronizando', !!status?.running || startPendente);
@@ -217,7 +253,7 @@ export function initInstagramSync(): void {
 		const status = lastStatus;
 		timerResultado = window.setTimeout(() => {
 			if (interacao === revisao && lastStatus === status && !startPendente && !lastStatus?.running) restaurarInicial();
-		}, 8_000);
+		}, isQuiet ? PRAZO_DO_RESULTADO_MS : 8_000);
 	};
 	window.addEventListener('unload', limparTimerResultado, { once: true });
 	const renderSeMaisNovo = (status: InstagramSyncStatus): void => {
@@ -227,7 +263,7 @@ export function initInstagramSync(): void {
 		if (!status.running && status.phase !== 'idle') startPendente = false;
 		render(status, startPendente);
 		if (!status.running && status.phase !== 'idle') {
-			const prazo = ['complete', 'cancelled'].includes(status.phase) ? 4_000 : 8_000;
+			const prazo = isQuiet ? PRAZO_DO_RESULTADO_MS : ['complete', 'cancelled'].includes(status.phase) ? 4_000 : 8_000;
 			const restante = prazo - Math.max(0, Date.now() - status.updatedAt);
 			if (restante <= 0) restaurarInicial();
 			else timerResultado = window.setTimeout(() => {
@@ -259,6 +295,8 @@ export function initInstagramSync(): void {
 			if (!recebeuProgresso()) mostrarErroLocal(mensagemErro(error));
 		}
 	});
+
+	el('instagram-sync-repetir')?.addEventListener('click', () => botao.click());
 
 	botao.addEventListener('click', async (event) => {
 		event.preventDefault();
@@ -305,6 +343,7 @@ export function initInstagramSync(): void {
 		.catch(() => {});
 
 	function caixaInicio(): void {
+		if (isQuiet) return pintarAndamento('instagram-sync', 'Instagram', novoAndamento('conferindo'));
 		const caixa = el('instagram-sync-status');
 		const texto = el('instagram-sync-texto');
 		const barra = el('instagram-sync-progresso');

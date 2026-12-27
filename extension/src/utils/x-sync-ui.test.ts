@@ -22,7 +22,7 @@ describe('X sync result feedback', () => {
 	});
 
 	it('shows the cookie API error instead of asking the user to log in', async () => {
-		vi.mocked(browser.runtime.sendMessage).mockResolvedValueOnce({ logado: false, error: 'cookies indisponíveis' });
+		vi.mocked(browser.runtime.sendMessage).mockImplementation(async (message: any) => (message.action === 'x-bookmarks-status' ? { logado: false, error: 'cookies indisponíveis' } : {}) as any);
 		initXSync();
 		document.getElementById('x-sync')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 		await vi.waitFor(() => expect(document.getElementById('x-sync-texto')!.textContent).toContain('cookies indisponíveis'));

@@ -5,7 +5,7 @@
  */
 const NAME = 'Quiet Web Clipper';
 /** Its own, apart from the package's: Quiet bundles this build (`VERSION` in its src/clippings/extension.rs). */
-const VERSION = '1.0.1';
+const VERSION = '1.0.3';
 const HOME = 'https://github.com/guivarelaxp/quiet-md';
 
 const PT = {

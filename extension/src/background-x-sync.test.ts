@@ -196,8 +196,28 @@ describe('background X bookmark sync message', () => {
 		expect(testState.sendBookmarks).toHaveBeenCalledTimes(1);
 		expect(testState.storage.x_bookmarks_last_id).toBe('old');
 		expect(testState.browserMock.runtime.sendMessage).toHaveBeenCalledWith({
-			action: 'x-bookmarks-saving', feitos: 100, total: 201, viaPlugin: true,
+			action: 'x-bookmarks-andamento', andamento: expect.objectContaining({ fase: 'salvando', feitos: 100, total: 201, cancelando: true }),
 		});
+	});
+
+	it('um item recusado nao para os lotes seguintes, mas segura o marcador', async () => {
+		const bookmarks = Array.from({ length: 250 }, (_, i) => ({ id: String(250 - i) }));
+		testState.fetchBookmarks.mockResolvedValue({ novos: bookmarks as any, paginas: 3, alcancouFim: true });
+		testState.sendBookmarks.mockResolvedValueOnce({ criados: 99, pulados: 0, erros: 1 })
+			.mockResolvedValueOnce({ criados: 100, pulados: 0, erros: 0 }).mockResolvedValueOnce({ criados: 50, pulados: 0, erros: 0 });
+		const { response } = await dispatchXSync();
+		expect(response).toMatchObject({ success: true, salvos: 249, erros: 1 });
+		expect(testState.storage.x_bookmarks_last_id).toBe('old');
+	});
+
+	it('quem reabre o painel depois de uma falha sabe onde parou', async () => {
+		const bookmarks = Array.from({ length: 201 }, (_, i) => ({ id: String(201 - i) }));
+		testState.fetchBookmarks.mockResolvedValue({ novos: bookmarks as any, paginas: 3, alcancouFim: true });
+		testState.sendBookmarks.mockResolvedValueOnce({ criados: 100, pulados: 0, erros: 0 }).mockRejectedValueOnce(new Error('caiu'));
+		await dispatchXSync();
+		let r: any;
+		xSyncListener()({ action: 'x-bookmarks-andamento-atual' }, {}, (value: unknown) => { r = value; });
+		await vi.waitFor(() => expect(r?.andamento).toMatchObject({ fase: 'erro', erro: 'caiu', feitos: 100, total: 201, salvos: 100 }));
 	});
 
 	it('sends 10001 bookmarks in sequential batches and sums their outcomes', async () => {
