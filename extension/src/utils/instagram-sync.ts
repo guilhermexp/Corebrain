@@ -1,3 +1,4 @@
+import { porMarca } from './brand';
 import type {
 	InstagramSavedPost,
 	InstagramSyncResult,
@@ -162,11 +163,11 @@ export function createInstagramSyncController(deps: InstagramSyncControllerDepen
 			const bridgeAvailable = await Promise.race([
 				deps.bridgeAvailable(),
 				new Promise<never>((_, reject) => {
-					timer = setTimeout(() => reject(new Error('A conexão com o Corebrain demorou demais. Confira se o Obsidian e o plugin estão abertos e tente novamente.')), 10_000);
+					timer = setTimeout(() => reject(new Error(porMarca('A conexão com o Corebrain demorou demais. Confira se o Obsidian e o plugin estão abertos e tente novamente.', 'O Quiet demorou demais para responder. Confira se o app está aberto e tente de novo.'))), 10_000);
 				}),
 			]).finally(() => { if (timer) clearTimeout(timer); });
 			if (!bridgeAvailable) {
-				throw new Error('Corebrain não respondeu. Abra o Obsidian, ative o plugin e confira o pareamento antes de importar.');
+				throw new Error(porMarca('Corebrain não respondeu. Abra o Obsidian, ative o plugin e confira o pareamento antes de importar.', 'O Quiet não respondeu. Abra o app e confira a conexão em Settings › Clippings antes de importar.'));
 			}
 			if (shouldCancel()) {
 				await update({ running: false, phase: 'cancelled', cancelRequested: true });

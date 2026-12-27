@@ -9,6 +9,7 @@ import { Settings } from './types/types';
 import { debugLog } from './utils/debug';
 import { estaLogadoNoX, buscarBookmarks, observarQueryId, pluginDisponivel, enviarPelaPonte, DEFAULT_X_BOOKMARK_FOLDER, podeAvancarMarcador, BridgeAuthenticationError } from './utils/x-bookmarks';
 import { atenderPedidoDaPonte } from './utils/bridge-requests';
+import { isQuiet } from './utils/brand';
 import { greetInstallingApp } from './utils/bridge-settings';
 import { buscarSalvosInstagram, enviarSalvosInstagram, DEFAULT_INSTAGRAM_SAVED_FOLDER } from './utils/instagram-saved';
 import { createInstagramSyncController, INSTAGRAM_SYNC_STORAGE_KEY } from './utils/instagram-sync';
@@ -123,7 +124,9 @@ if (typeof browser !== 'undefined' && precisaFallbackWebRequest({
 
 let xSyncCancelado = false;
 let xSyncEmAndamento = false;
-const X_SYNC_BRIDGE_REQUIRED_ERROR = 'Sincronização do X cancelada: abra o Obsidian, ative o plugin Corebrain e confira o pareamento da extensão antes de tentar novamente.';
+const X_SYNC_BRIDGE_REQUIRED_ERROR = isQuiet
+	? 'O Quiet não respondeu. Abra o app e confira a conexão em Settings › Clippings antes de tentar de novo.'
+	: 'Sincronização do X cancelada: abra o Obsidian, ative o plugin Corebrain e confira o pareamento da extensão antes de tentar novamente.';
 
 const instagramSync = createInstagramSyncController({
 	bridgeAvailable: pluginDisponivel,

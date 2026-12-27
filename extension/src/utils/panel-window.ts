@@ -1,6 +1,8 @@
+import { porMarca } from './brand';
+
 /** Small extension-owned surface used when an in-page panel cannot be injected. */
-export const PANEL_WINDOW_WIDTH = 260;
-export const PANEL_WINDOW_HEIGHT = 420;
+export const PANEL_WINDOW_WIDTH = porMarca(260, 336);
+export const PANEL_WINDOW_HEIGHT = porMarca(420, 560);
 
 interface PanelWindowTab {
 	id?: number;

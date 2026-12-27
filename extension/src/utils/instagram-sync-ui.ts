@@ -1,3 +1,4 @@
+import { porMarca } from './brand';
 import { panelSourceTabId } from './panel-context';
 import browser from 'webextension-polyfill';
 import type { InstagramSyncPhase, InstagramSyncStatus } from './instagram-sync';
@@ -27,7 +28,7 @@ function contagens(status: InstagramSyncStatus): string {
 export function formatInstagramSyncStatus(status: InstagramSyncStatus): string {
 	if (status.running) {
 		const prefixo = status.cancelRequested ? 'Cancelando importação… ' : '';
-		if (status.phase === 'checking-bridge') return `${prefixo}Conferindo conexão com Corebrain…`;
+		if (status.phase === 'checking-bridge') return `${prefixo}Conferindo conexão com ${porMarca('Corebrain', 'o Quiet')}…`;
 		if (status.phase === 'fetching') {
 			return `${prefixo}Buscando salvos no Instagram… página ${status.pages} · ${status.found} encontrados`;
 		}

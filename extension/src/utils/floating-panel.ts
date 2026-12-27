@@ -1,9 +1,11 @@
-export const FLOATING_PANEL_ID = 'corebrain-floating-panel';
+import { isQuiet, porMarca } from './brand';
+
+export const FLOATING_PANEL_ID = porMarca('corebrain-floating-panel', 'quiet-floating-panel');
 
 const PANEL_MIN_HEIGHT = 100;
 const VIEWPORT_GUTTER = 24;
-const PANEL_WIDTH = 220;
-const PANEL_RADIUS = 22;
+const PANEL_WIDTH = porMarca(220, 320);
+const PANEL_RADIUS = porMarca(22, 16);
 const PANEL_STATE_KEY = '__corebrainFloatingPanelState__';
 
 interface FloatingPanelState {
@@ -22,6 +24,14 @@ function extensionOrigin(extensionUrl: string): string {
 	// URL.origin serializes extension schemes as "null" in some engines, while
 	// message events serialize them as chrome-extension://<id> / moz-extension://<id>.
 	return parsed.origin === 'null' ? `${parsed.protocol}//${parsed.host}` : parsed.origin;
+}
+
+/** Quiet follows the system's light or dark; the panel in the frame does the same by itself. */
+function surface(): { background: string; shadow: string; scheme: string } {
+	if (!isQuiet) return { background: '#191919', shadow: '0 12px 38px rgba(0, 0, 0, 0.38)', scheme: 'dark' };
+	return window.matchMedia?.('(prefers-color-scheme: dark)').matches
+		? { background: '#262626', shadow: '0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 24px 48px -12px rgba(0, 0, 0, 0.6)', scheme: 'dark' }
+		: { background: '#fff', shadow: '0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 24px 48px -12px rgba(0, 0, 0, 0.18), 0 4px 12px -4px rgba(0, 0, 0, 0.06)', scheme: 'light' };
 }
 
 /** Toggle an isolated, rounded popup surface on the current page. */
@@ -43,10 +53,11 @@ export function toggleFloatingPanel(extensionUrl: string, ensureOpen = false): v
 
 	const origin = extensionOrigin(extensionUrl);
 	const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+	const { background, shadow: boxShadow, scheme } = surface();
 	const host = document.createElement('div');
 	host.id = FLOATING_PANEL_ID;
 	host.setAttribute('data-corebrain-floating-panel', 'true');
-	host.setAttribute('aria-label', 'Corebrain');
+	host.setAttribute('aria-label', porMarca('Corebrain', 'Quiet'));
 	for (const [property, value] of Object.entries({
 		all: 'initial',
 		position: 'fixed',
@@ -64,8 +75,8 @@ export function toggleFloatingPanel(extensionUrl: string, ensureOpen = false): v
 		boxSizing: 'border-box',
 		borderRadius: `${PANEL_RADIUS}px`,
 		overflow: 'hidden',
-		background: '#191919',
-		boxShadow: '0 12px 38px rgba(0, 0, 0, 0.38)',
+		background,
+		boxShadow,
 		contain: 'layout style paint',
 		transform: 'none',
 		isolation: 'isolate',
@@ -84,9 +95,9 @@ export function toggleFloatingPanel(extensionUrl: string, ensureOpen = false): v
 			max-height: calc(100vh - ${VIEWPORT_GUTTER}px);
 			border-radius: ${PANEL_RADIUS}px;
 			overflow: hidden;
-			background: #191919;
-			box-shadow: 0 12px 38px rgba(0, 0, 0, 0.38);
-			color-scheme: dark;
+			background: ${background};
+			box-shadow: ${boxShadow};
+			color-scheme: ${scheme};
 		}
 		iframe {
 			display: block;
@@ -101,7 +112,7 @@ export function toggleFloatingPanel(extensionUrl: string, ensureOpen = false): v
 	`;
 	const iframe = document.createElement('iframe');
 	iframe.src = extensionUrl;
-	iframe.title = 'Corebrain';
+	iframe.title = porMarca('Corebrain', 'Quiet');
 	iframe.allow = 'clipboard-write; web-share';
 	iframe.referrerPolicy = 'strict-origin';
 	shadow.append(style, iframe);

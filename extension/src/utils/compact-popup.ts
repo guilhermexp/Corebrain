@@ -1,3 +1,5 @@
+import { isQuiet } from './brand';
+
 /** Compact presentation only; import controllers retain their complete status. */
 export function initCompactPopup(): void {
  const toggle = document.getElementById('capture-controls-toggle');
@@ -12,7 +14,10 @@ export function initCompactPopup(): void {
   const summary = document.getElementById(`${prefix}-sync-summary`);
   const text = document.getElementById(`${prefix}-sync-texto`);
   if (!status || !summary || !text) continue;
+  const details = status.querySelector('details');
   const update = () => {
+   // O motivo da falha a vista, sem precisar abrir.
+   if (isQuiet && details) details.open = status.classList.contains('tem-erro');
    if (prefix === 'instagram' && !status.classList.contains('tem-erro')) {
     summary.textContent = text.textContent?.trim() || label;
     return;

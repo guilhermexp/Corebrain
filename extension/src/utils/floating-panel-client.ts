@@ -1,3 +1,6 @@
+import { isQuiet } from './brand';
+import { initializeIcons } from '../icons/icons';
+
 let active = false;
 let targetOrigin: string | null = null;
 let resizeObserver: ResizeObserver | null = null;
@@ -82,9 +85,11 @@ export function initFloatingPanel(): boolean {
 		closeButton.className = 'compact-icon-button floating-panel-close';
 		closeButton.setAttribute('aria-label', 'Fechar painel');
 		closeButton.title = 'Fechar painel';
-		closeButton.textContent = '×';
+		if (isQuiet) closeButton.innerHTML = '<i data-lucide="x" aria-hidden="true"></i>';
+		else closeButton.textContent = '×';
 		closeButton.addEventListener('click', closeButtonClick);
 		header.appendChild(closeButton);
+		if (isQuiet) initializeIcons(closeButton);
 	}
 
 	document.addEventListener('keydown', onKeyDown);

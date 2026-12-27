@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html id="popup">
+	<head>
+		<meta charset="UTF-8">
+		<title>Quiet Web Clipper</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<link rel="stylesheet" href="style.css">
+		<script src="browser-polyfill.min.js"></script>
+	</head>
+	<body id="popup-container" class="quiet-popup">
+		<header id="popup-header">
+			<img class="q-icone" src="icons/icon128.png" alt="" width="24" height="24">
+			<h1>Quiet</h1>
+			<span id="q-conexao" class="q-conexao" role="status" data-estado="conferindo">Conferindo…</span>
+			<button type="button" id="capture-controls-toggle" class="compact-icon-button" aria-label="Mais opções" aria-expanded="false" aria-controls="capture-controls" title="Mais opções"><i data-lucide="ellipsis" aria-hidden="true"></i></button>
+			<a href="#" id="open-settings" class="compact-icon-button" aria-label="Configurações" title="Configurações"><i data-lucide="settings" aria-hidden="true"></i></a>
+		</header>
+
+		<section id="capture-controls" aria-label="Mais opções" hidden>
+			<div id="capture-options">
+				<label for="template-select">Modelo da nota</label>
+				<select id="template-select"><option value=""></option></select>
+			</div>
+			<div class="q-linhas">
+				<a href="#" id="embedded-mode" class="q-linha"><i data-lucide="picture-in-picture-2" aria-hidden="true"></i><span>Abrir em painel grande</span></a>
+				<a href="#" id="show-variables" class="q-linha"><i data-lucide="list" aria-hidden="true"></i><span>Ver dados da página</span></a>
+			</div>
+		</section>
+
+		<!-- A página como vai ficar nos Clippings do Quiet: capa, título e site. -->
+		<section id="q-cartao" class="q-cartao is-vazio" aria-label="Página a salvar">
+			<div class="q-capa"><span id="q-iniciais" aria-hidden="true"></span><img id="q-imagem" alt="" referrerpolicy="no-referrer" hidden></div>
+			<textarea id="note-name-field" rows="1" aria-label="Título" spellcheck="false" placeholder="Lendo a página…"></textarea>
+			<p id="q-site" class="q-site"></p>
+		</section>
+
+		<div id="q-aviso" class="q-aviso" role="alert" hidden>
+			<strong id="q-aviso-titulo"></strong>
+			<span id="q-aviso-texto"></span>
+			<button type="button" id="q-aviso-tentar">Tentar de novo</button>
+		</div>
+		<p id="popup-error" class="error-message" role="status" aria-live="polite" style="display: none;"></p>
+		<div id="aviso-duplicata" class="aviso-duplicata" role="status" style="display: none;">
+			<i data-lucide="copy" aria-hidden="true"></i>
+			<span class="aviso-duplicata-texto"></span>
+		</div>
+
+		<div class="action-buttons" id="action-buttons">
+			<button id="clip-btn" class="mod-cta" disabled>Lendo a página…</button>
+			<div class="menu-btn">
+				<button id="more-btn" aria-label="Outras formas de salvar" aria-haspopup="true" aria-expanded="false" disabled><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+				<div class="menu" id="more-dropdown"><div class="secondary-actions"></div></div>
+			</div>
+		</div>
+
+		<div class="q-ferramentas">
+			<a href="#" id="highlighter-mode" class="q-ferramenta"><i data-lucide="highlighter" aria-hidden="true"></i><span>Destacar</span></a>
+			<a href="#" id="reader-mode" class="q-ferramenta"><i data-lucide="book-open" aria-hidden="true"></i><span>Ler sem distração</span></a>
+		</div>
+
+		<nav class="q-importar" aria-labelledby="q-importar-titulo">
+			<h2 id="q-importar-titulo">Trazer seus salvos</h2>
+			<a href="#" id="instagram-sync" class="q-linha">
+				<svg class="q-marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.6" r=".6" fill="currentColor"/></svg>
+				<span>Instagram</span>
+			</a>
+			<div id="instagram-sync-status" class="instagram-sync-status is-hidden" role="status" aria-live="polite">
+				<details class="sync-details"><summary id="instagram-sync-summary">Instagram</summary><span id="instagram-sync-texto"></span></details>
+				<a href="#" id="instagram-sync-cancelar" class="instagram-sync-cancelar is-hidden">Cancelar</a>
+				<div class="instagram-sync-barra"><div id="instagram-sync-progresso"></div></div>
+			</div>
+			<a href="#" id="x-sync" class="q-linha"><svg class="q-marca" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span>Bookmarks do X</span></a>
+			<div id="x-sync-status" class="x-sync-status is-hidden" role="status" aria-live="polite">
+				<details class="sync-details"><summary id="x-sync-summary">X</summary><span id="x-sync-texto"></span></details>
+				<a href="#" id="x-sync-cancelar" class="x-sync-cancelar">Cancelar</a>
+				<div class="x-sync-barra"><div id="x-sync-progresso"></div></div>
+			</div>
+		</nav>
+
+		<div id="interpreter" style="display: none;">
+			<textarea id="prompt-context" rows="3"></textarea>
+			<div class="interpreter-controls">
+				<select id="model-select" style="display: none;"></select>
+				<button id="interpret-btn" data-i18n="interpret"></button>
+				<span id="interpreter-timer" style="display: none;"></span>
+			</div>
+			<div id="token-counter" class="token-counter"></div>
+			<div id="interpreter-error" style="display: none;"></div>
+		</div>
+
+		<!-- O conteúdo extraído e a pasta (que o Quiet não usa) só servem à lógica de captura. -->
+		<div id="capture-data" class="clipper" hidden>
+			<div class="vault-path-container"><div id="vault-container"><select id="vault-select"></select></div><input id="path-name-field" type="text"></div>
+			<div class="metadata-properties-header"></div>
+			<div id="metadata-properties" class="metadata-properties"></div>
+			<textarea id="note-content-field"></textarea>
+		</div>
+
+		<script type="module" src="popup.js"></script>
+	</body>
+</html>

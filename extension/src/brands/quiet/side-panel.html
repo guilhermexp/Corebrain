@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html id="popup" class="is-side-panel">
+	<head>
+		<meta charset="UTF-8">
+		<title>Quiet Web Clipper</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<link rel="stylesheet" href="style.css">
+		<script src="browser-polyfill.min.js"></script>
+	</head>
+	<body id="popup-container" class="quiet-painel">
+		<header id="popup-header">
+			<img class="q-icone" src="icons/icon128.png" alt="" width="24" height="24">
+			<h1>Quiet</h1>
+			<span id="q-conexao" class="q-conexao" role="status" data-estado="conferindo">Conferindo…</span>
+			<a href="#" id="show-variables" class="compact-icon-button" aria-label="Ver dados da página" title="Ver dados da página"><i data-lucide="list" aria-hidden="true"></i></a>
+			<a href="#" id="refresh-pane" class="compact-icon-button" aria-label="Ler a página de novo" title="Ler a página de novo"><i data-lucide="rotate-cw" aria-hidden="true"></i></a>
+			<a href="#" id="open-settings" class="compact-icon-button" aria-label="Configurações" title="Configurações"><i data-lucide="settings" aria-hidden="true"></i></a>
+			<a href="#" id="embedded-mode" class="compact-icon-button" aria-label="Fechar painel" title="Fechar painel"><i data-lucide="x" aria-hidden="true"></i></a>
+		</header>
+
+		<div id="q-aviso" class="q-aviso" role="alert" hidden>
+			<strong id="q-aviso-titulo"></strong>
+			<span id="q-aviso-texto"></span>
+			<button type="button" id="q-aviso-tentar">Tentar de novo</button>
+		</div>
+		<p id="popup-error" class="error-message" role="status" aria-live="polite" style="display: none;"></p>
+
+		<div class="clipper">
+			<section id="q-cartao" class="q-cartao q-cartao-linha is-vazio" aria-label="Página a salvar">
+				<div class="q-capa"><span id="q-iniciais" aria-hidden="true"></span><img id="q-imagem" alt="" referrerpolicy="no-referrer" hidden></div>
+				<div class="q-cartao-texto">
+					<textarea id="note-name-field" rows="1" aria-label="Título" spellcheck="false" placeholder="Lendo a página…"></textarea>
+					<p id="q-site" class="q-site"></p>
+				</div>
+			</section>
+
+			<div class="q-ferramentas">
+				<a href="#" id="highlighter-mode" class="q-ferramenta"><i data-lucide="highlighter" aria-hidden="true"></i><span>Destacar</span></a>
+				<a href="#" id="reader-mode" class="q-ferramenta"><i data-lucide="book-open" aria-hidden="true"></i><span>Ler sem distração</span></a>
+			</div>
+
+			<div class="q-campo">
+				<label for="template-select">Modelo da nota</label>
+				<select id="template-select"><option value=""></option></select>
+			</div>
+
+			<div class="q-propriedades">
+				<button type="button" class="metadata-properties-header"><i data-lucide="chevron-down" aria-hidden="true"></i><span>Propriedades</span></button>
+				<div class="metadata-properties"></div>
+			</div>
+
+			<div id="note-content-container" class="q-campo">
+				<label for="note-content-field">Conteúdo</label>
+				<textarea id="note-content-field" rows="4"></textarea>
+			</div>
+
+			<div class="clipper-footer">
+				<!-- O Quiet não usa pasta nem cofre: ficam só para a lógica de captura. -->
+				<div class="vault-path-container" hidden><div id="vault-container"><select id="vault-select"></select></div><input id="path-name-field" type="text"></div>
+				<div id="interpreter" style="display: none;">
+					<textarea id="prompt-context" rows="3"></textarea>
+					<div class="interpreter-controls">
+						<select id="model-select" style="display: none;"></select>
+						<button id="interpret-btn" data-i18n="interpret"></button>
+						<span id="interpreter-timer" style="display: none;"></span>
+					</div>
+					<div id="token-counter" class="token-counter"></div>
+					<div id="interpreter-error" style="display: none;"></div>
+				</div>
+				<div id="aviso-duplicata" class="aviso-duplicata" role="status" style="display: none;">
+					<i data-lucide="copy" aria-hidden="true"></i>
+					<span class="aviso-duplicata-texto"></span>
+				</div>
+				<div class="action-buttons" id="action-buttons">
+					<button id="clip-btn" class="mod-cta" disabled>Lendo a página…</button>
+					<div class="menu-btn">
+						<button id="more-btn" aria-label="Outras formas de salvar" aria-haspopup="true" aria-expanded="false" disabled><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+						<div class="menu" id="more-dropdown"><div class="secondary-actions"></div></div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<script type="module" src="popup.js"></script>
+	</body>
+</html>

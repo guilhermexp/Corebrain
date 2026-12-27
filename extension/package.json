@@ -30,6 +30,8 @@
 		"build:chrome": "webpack --env BROWSER=chrome --mode production",
 		"build:firefox": "webpack --env BROWSER=firefox --mode production",
 		"build:safari": "webpack --env BROWSER=safari --mode production",
+		"build:quiet": "webpack --env BROWSER=chrome --env BRAND=quiet --mode production",
+		"build:quiet-firefox": "webpack --env BROWSER=firefox --env BRAND=quiet --mode production",
 		"build": "npm run build:chrome && npm run build:firefox && npm run build:safari",
 		"build:cli": "node scripts/build-cli.mjs",
 		"build:api": "node scripts/build-api.mjs",

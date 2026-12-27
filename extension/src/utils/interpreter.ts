@@ -1,3 +1,4 @@
+import { porMarca } from './brand';
 import { generalSettings, saveSettings } from './storage-utils';
 import { PromptVariable, Template, ModelConfig, Provider } from '../types/types';
 import { compileTemplate } from './template-compiler';
@@ -162,7 +163,7 @@ export async function sendToLLM(promptContext: string, content: string, promptVa
 			headers = {
 				...headers,
 				'HTTP-Referer': 'https://obsidian.md/',
-				'X-Title': 'Obsidian Web Clipper',
+				'X-Title': porMarca('Obsidian Web Clipper', 'Quiet Web Clipper'),
 				'Authorization': `Bearer ${provider.apiKey}`
 			};
 		} else if (provider.name.toLowerCase().includes('ollama')) {
@@ -193,7 +194,7 @@ export async function sendToLLM(promptContext: string, content: string, promptVa
 			headers = {
 				...headers,
 				'HTTP-Referer': 'https://obsidian.md/',
-				'X-Title': 'Obsidian Web Clipper',
+				'X-Title': porMarca('Obsidian Web Clipper', 'Quiet Web Clipper'),
 				'Authorization': `Bearer ${provider.apiKey}`
 			};
 		}

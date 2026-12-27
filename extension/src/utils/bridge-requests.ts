@@ -1,6 +1,6 @@
 import browser from './browser-polyfill';
-import { BridgeProtocolError, BridgeUnverifiedError } from './bridge-settings';
-import { BridgeAuthenticationError, clipPelaPonte, jaNaGaleria, type Duplicata } from './x-bookmarks';
+import { BridgeProtocolError, BridgeUnverifiedError, testBridgeConnection, type BridgeConnectionResult } from './bridge-settings';
+import { BridgeAuthenticationError, BridgeRequestError, clipPelaPonte, jaNaGaleria, type Duplicata } from './x-bookmarks';
 
 /**
  * O popup vive num iframe dentro da pagina que o usuario esta lendo, e o Firefox
@@ -8,10 +8,13 @@ import { BridgeAuthenticationError, clipPelaPonte, jaNaGaleria, type Duplicata }
  * segundo plano; o popup so pede e recebe o resultado.
  */
 type Pedido =
+	| { action: 'bridge-status' }
 	| { action: 'bridge-has'; url: string }
 	| { action: 'bridge-clip'; conteudo: string; nome: string; pasta: string };
 
-export type MotivoDaFalha = 'protocolo' | 'pareamento' | 'sem-confirmacao';
+export type EstadoDaPonte = 'conectado' | Extract<BridgeConnectionResult, { ok: false }>['error'];
+/** `recusado`: o app respondeu que nao da; a mensagem diz por que. */
+export type MotivoDaFalha = 'protocolo' | 'pareamento' | 'recusado' | 'sem-confirmacao';
 type Resposta<T> = { ok: true; valor: T } | { ok: false; motivo: MotivoDaFalha; mensagem: string };
 
 const TEMPO_LIMITE_MS = 20_000;
@@ -31,7 +34,9 @@ async function responder<T>(operacao: (signal: AbortSignal) => Promise<T>): Prom
 			? 'protocolo'
 			: error instanceof BridgeAuthenticationError || error instanceof BridgeUnverifiedError
 				? 'pareamento'
-				: 'sem-confirmacao';
+				: error instanceof BridgeRequestError
+					? 'recusado'
+					: 'sem-confirmacao';
 		return { ok: false, motivo, mensagem: error instanceof Error ? error.message : String(error) };
 	}
 }
@@ -49,6 +54,11 @@ export function atenderPedidoDaPonte(
 	if (!sender.url?.startsWith(browser.runtime.getURL(''))) return undefined;
 	const pedido = request as Pedido;
 	switch (pedido.action) {
+		case 'bridge-status':
+			return responder(async () => {
+				const r = await testBridgeConnection();
+				return r.ok ? 'conectado' : r.error;
+			});
 		case 'bridge-has':
 			return responder((signal) => jaNaGaleria(pedido.url, signal));
 		case 'bridge-clip':
@@ -63,6 +73,11 @@ async function pedir<T>(pedido: Pedido): Promise<T> {
 	if (!resposta) throw new PonteFalhou('sem-confirmacao', 'O segundo plano da extensão não respondeu.');
 	if (!resposta.ok) throw new PonteFalhou(resposta.motivo, resposta.mensagem);
 	return resposta.valor;
+}
+
+/** Se o aplicativo responde e a chave confere; nunca falha. */
+export async function conferirPonte(): Promise<EstadoDaPonte> {
+	return pedir<EstadoDaPonte>({ action: 'bridge-status' }).catch(() => 'unavailable' as const);
 }
 
 export function consultarGaleria(url: string): Promise<Duplicata | null> {

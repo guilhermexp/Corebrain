@@ -28,6 +28,8 @@ import { translatePage, getMessage, setupLanguageAndDirection } from '../utils/i
 import { formatPropertyValue } from '../utils/shared';
 import { initXSync } from '../utils/x-sync-ui';
 import { initInstagramSync } from '../utils/instagram-sync-ui';
+import { isQuiet, porMarca } from '../utils/brand';
+import { conferirConexao, initQuietPopup, mostrarPagina } from '../brands/quiet/popup';
 import { consultarGaleria, gravarClip, PonteFalhou } from '../utils/bridge-requests';
 
 interface ReaderModeResponse {
@@ -337,12 +339,14 @@ document.addEventListener('DOMContentLoaded', async function() {
 		close.className = 'compact-icon-button';
 		close.id = 'independent-panel-close';
 		close.setAttribute('aria-label', 'Fechar painel');
-		close.textContent = '×';
+		if (isQuiet) close.innerHTML = '<i data-lucide="x" aria-hidden="true"></i>';
+		else close.textContent = '×';
 		close.addEventListener('click', () => window.close());
 		document.getElementById('popup-header')?.append(close);
 		document.addEventListener('keydown', (event) => { if (event.key === 'Escape') window.close(); });
 	}
 	initCompactPopup();
+	if (isQuiet) initQuietPopup();
 	initXSync();
 	initInstagramSync();
 	loadedSettings = await loadSettings();
@@ -582,7 +586,7 @@ function setupEventListeners(tabId: number) {
 						
 						const shareData = {
 							files: [file],
-							text: 'Shared from Obsidian Web Clipper'
+							text: porMarca('Shared from Obsidian Web Clipper', 'Enviado pelo Quiet Web Clipper')
 						};
 
 						if (navigator.canShare(shareData)) {
@@ -683,7 +687,7 @@ function showError(messageKey: string): void {
 	if (isSidePanel && clipper) clipper.style.display = 'none';
 	setCaptureReady(false);
 	const button = document.getElementById('clip-btn');
-	if (button && document.body.classList.contains('compact-popup')) button.textContent = 'Captura indisponível';
+	if (button && document.body.matches('.compact-popup, .quiet-popup')) button.textContent = porMarca('Captura indisponível', 'Não dá para salvar esta página');
 }
 function clearError(): void {
 	const errorMessage = document.querySelector('.error-message') as HTMLElement;
@@ -809,6 +813,8 @@ async function refreshFields(tabId: number, { checkTemplateTriggers = true, rebu
 					initializedContent.currentVariables,
 					extractedData.schemaOrgData
 					);
+
+					if (isQuiet) mostrarPagina(currentUrl, extractedData.image);
 
 					// Update variables panel if it's open
 				updateVariablesPanel(currentTemplate, currentVariables);
@@ -1384,10 +1390,11 @@ function determineMainAction() {
 
 	// Sync dos bookmarks do X: entra como item COM TEXTO no menu. Como icone solto
 	// no header ele ficava indistinguivel dos outros cinco.
-	const addSyncX = () => addSecondaryAction(secondaryActions, 'syncXBookmarks', () => {
+	// No Quiet as duas importacoes ja estao a vista no painel do botao.
+	const addSyncX = () => isQuiet || addSecondaryAction(secondaryActions, 'syncXBookmarks', () => {
 		(document.getElementById('x-sync') as HTMLElement | null)?.click();
 	});
-	const addSyncInstagram = () => addSecondaryAction(secondaryActions, 'syncInstagramSaved', () => {
+	const addSyncInstagram = () => isQuiet || addSecondaryAction(secondaryActions, 'syncInstagramSaved', () => {
 		(document.getElementById('instagram-sync') as HTMLElement | null)?.click();
 	}, 'Importar salvos do Instagram');
 
@@ -1412,7 +1419,7 @@ function determineMainAction() {
 			addSyncInstagram();
 			break;
 		default: // 'addToObsidian'
-			mainButton.textContent = isSidePanel ? getMessage('addToObsidian') : 'Salvar página atual';
+			mainButton.textContent = isSidePanel || isQuiet ? getMessage('addToObsidian') : 'Salvar página atual';
 			mainButton.onclick = () => handleClipObsidian();
 			// Add direct actions to secondary
 			addSecondaryAction(secondaryActions, 'copyToClipboard', copyContent);
@@ -1431,7 +1438,7 @@ async function comTempoLimiteDaPonte<T>(operacao: Promise<T>): Promise<T> {
 			operacao,
 			new Promise<never>((_, reject) => {
 				timer = window.setTimeout(() => {
-					reject(new Error('A ponte demorou para responder. Confira o Corebrain e tente novamente.'));
+					reject(new Error(porMarca('A ponte demorou para responder. Confira o Corebrain e tente novamente.', 'O Quiet demorou para responder. Confira o app e tente de novo.')));
 				}, 20_000);
 			}),
 		]);
@@ -1486,17 +1493,23 @@ async function handleClipObsidian(): Promise<boolean> {
 		await incrementStat('addToObsidian', selectedVault, path, tabInfo.url, tabInfo.title);
 		lastSelectedVault = selectedVault;
 		await setLocalStorage('lastSelectedVault', lastSelectedVault);
-		if (!isSidePanel) setTimeout(closePopupSurface, 500);
+		if (isQuiet && botao) {
+			botao.textContent = 'Salvo no Quiet';
+			// O painel grande continua aberto: depois da confirmacao o botao volta.
+			if (isSidePanel) setTimeout(determineMainAction, 2000);
+		}
+		if (!isSidePanel) setTimeout(closePopupSurface, porMarca(500, 1100));
 		return true;
 	} catch (error) {
 		console.error('Error in handleClipObsidian:', error);
 		const motivo = error instanceof PonteFalhou ? error.motivo : 'sem-confirmacao';
 		const message = motivo === 'protocolo'
-			? 'A versão da ponte é incompatível. Atualize o plugin Corebrain e a extensão.'
+			? porMarca('A versão da ponte é incompatível. Atualize o plugin Corebrain e a extensão.', 'As versões do Quiet e da extensão não combinam. Atualize os dois.')
 			: motivo === 'pareamento'
-				? 'Não foi possível verificar o pareamento. Confira o token nas configurações e tente novamente.'
-				: 'Não foi possível confirmar a gravação. Confira se o Corebrain está aberto e tente novamente.';
+				? porMarca('Não foi possível verificar o pareamento. Confira o token nas configurações e tente novamente.', 'A página não foi salva: o Quiet não está conectado.')
+				: porMarca('Não foi possível confirmar a gravação. Confira se o Corebrain está aberto e tente novamente.', motivo === 'recusado' && error instanceof Error ? error.message : 'O Quiet não confirmou que salvou a página. Confira se o app está aberto e tente de novo.');
 		mostrarErroDeCaptura(message);
+		if (isQuiet) void conferirConexao();
 		return false;
 	} finally {
 		botao?.classList.remove('clipping');

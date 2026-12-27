@@ -1,3 +1,4 @@
+import { porMarca } from './brand';
 /**
  * Reads Instagram's saved-post feed from the user's existing logged-in tab and
  * transports the resulting notes through the paired Corebrain bridge.
@@ -475,9 +476,9 @@ function validTransportCounts(
 }
 
 function responseError(response: Response): string {
-	if (response.status === 401 || response.status === 403) return 'A autenticação da ponte Corebrain falhou. Confira o token de pareamento.';
-	if (response.status === 404) return 'A ponte Corebrain não reconhece a rota de importação do Instagram. Atualize e recarregue o plugin Corebrain.';
-	return `A ponte Corebrain respondeu ${response.status}.`;
+	if (response.status === 401 || response.status === 403) return porMarca('A autenticação da ponte Corebrain falhou. Confira o token de pareamento.', 'O Quiet recusou a chave. Abra Settings › Clippings no app e clique no seu navegador.');
+	if (response.status === 404) return porMarca('A ponte Corebrain não reconhece a rota de importação do Instagram. Atualize e recarregue o plugin Corebrain.', 'Esta versão do Quiet não importa do Instagram. Atualize o app.');
+	return porMarca(`A ponte Corebrain respondeu ${response.status}.`, `O Quiet respondeu com o erro ${response.status}.`);
 }
 
 function safeBridgeWarnings(value: unknown): string[] {
@@ -553,26 +554,26 @@ export async function enviarSalvosInstagram(
 					body = null;
 				}
 				if (!validTransportCounts(body, chunk.length)) {
-					warnings.push('A ponte Corebrain retornou contagens inválidas para um lote; tente sincronizar de novo para conferir os duplicados.');
+					warnings.push(porMarca('A ponte Corebrain retornou contagens inválidas para um lote; tente sincronizar de novo para conferir os duplicados.', 'O Quiet não confirmou um dos lotes. Importe de novo: o que já existe é pulado.'));
 					result.erros += chunk.length;
 				} else {
 					result.criados += body.criados;
 					result.pulados += body.pulados;
 					result.erros += body.erros;
 					warnings.push(...safeBridgeWarnings(body.avisos));
-					if (body.erros > 0) warnings.push(`A ponte Corebrain reportou ${body.erros} erro(s) no lote.`);
+					if (body.erros > 0) warnings.push(porMarca(`A ponte Corebrain reportou ${body.erros} erro(s) no lote.`, `O Quiet não conseguiu gravar ${body.erros} item(ns) de um lote.`));
 				}
 			}
 		} catch (error) {
 			if (error instanceof BridgeUnverifiedError || error instanceof BridgeProtocolError) {
 				warnings.push(error instanceof BridgeProtocolError
-					? 'Protocolo da ponte incompatível. Atualize o plugin Corebrain e a extensão.'
-					: 'Não foi possível verificar a ponte Corebrain. Confira o token de pareamento.');
+					? porMarca('Protocolo da ponte incompatível. Atualize o plugin Corebrain e a extensão.', 'As versões do Quiet e da extensão não combinam. Atualize os dois.')
+					: porMarca('Não foi possível verificar a ponte Corebrain. Confira o token de pareamento.', 'A chave do Quiet não confere. Abra Settings › Clippings no app e clique no seu navegador.'));
 				result.erros += posts.length - processed;
 				aoProgredir?.(processed, posts.length, { criados: result.criados, pulados: result.pulados, erros: result.erros });
 				break;
 			}
-			warnings.push('Não foi possível enviar um lote à ponte Corebrain; tente sincronizar de novo para conferir os duplicados.');
+			warnings.push(porMarca('Não foi possível enviar um lote à ponte Corebrain; tente sincronizar de novo para conferir os duplicados.', 'Um dos lotes não chegou ao Quiet. Importe de novo: o que já existe é pulado.'));
 			result.erros += chunk.length;
 		} finally {
 			if (requestTimer) clearTimeout(requestTimer);

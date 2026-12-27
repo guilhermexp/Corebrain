@@ -1,0 +1,20 @@
+/* The frame of the large panel over the page: the app's surface, corner and shadow. */
+@import '../../highlighter';
+
+#obsidian-clipper-container {
+	--obsidian-clipper-background-primary: #fff;
+	--obsidian-clipper-background-primary-rgb: 255, 255, 255;
+	--obsidian-clipper-background-opacity: 1;
+	--obsidian-clipper-box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 24px 48px -12px rgba(0, 0, 0, .18), 0 4px 12px -4px rgba(0, 0, 0, .06);
+	width: 380px;
+	min-width: 320px;
+	border-radius: 16px;
+	overflow: clip;
+	backdrop-filter: none;
+
+	@media (prefers-color-scheme: dark) {
+		--obsidian-clipper-background-primary: #262626;
+		--obsidian-clipper-background-primary-rgb: 38, 38, 38;
+		--obsidian-clipper-box-shadow: 0 0 0 .5px rgba(255, 255, 255, .14), 0 24px 48px -12px rgba(0, 0, 0, .6);
+	}
+}

@@ -281,6 +281,28 @@ class PackageReleaseTests(unittest.TestCase):
             package_release.package_release(self.root, self.output)
         self.assertFalse(self.output.exists())
 
+    def test_quiet_package_carries_its_own_name_and_the_licenses(self) -> None:
+        root = Path(self.tmp.name)
+        quiet = root / "extension" / "dist_quiet"
+        shutil.copytree(root / "extension" / "dist", quiet)
+        output = root / "out" / "quiet-web-clipper.zip"
+        with self.assertRaisesRegex(package_release.PackageError, "Quiet Web Clipper"):
+            package_release.package_quiet(root, output)
+        self.assertFalse(output.exists())
+        manifest = json.loads((quiet / "manifest.json").read_text(encoding="utf-8"))
+        manifest["name"] = "Quiet Web Clipper"
+        (quiet / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        package_release.package_quiet(root, output)
+        with zipfile.ZipFile(output) as archive:
+            self.assertIn("LICENSE", archive.namelist())
+            notice = archive.read("THIRD_PARTY_NOTICES.txt").decode("utf-8")
+        self.assertTrue(notice.startswith("Quiet Web Clipper third-party notices"))
+        self.assertIn("Package: dayjs@1.11.13", notice)
+        first = output.read_bytes()
+        package_release.package_quiet(root, output)
+        self.assertEqual(first, output.read_bytes())
+        self.assertEqual([p.name for p in output.parent.iterdir()], [output.name])
+
     def test_repeating_packaging_is_byte_for_byte_deterministic(self) -> None:
         package_release.package_release(self.root, self.output)
         first = {

@@ -1,3 +1,4 @@
+import { porMarca } from './brand';
 /**
  * Sincroniza os bookmarks do X usando a sessao que ja existe no browser.
  *
@@ -98,7 +99,9 @@ export class BridgeRequestError extends Error {
 	readonly status: number;
 
 	constructor(status: number) {
-		super(`Corebrain bridge rejected the request (${status}).`);
+		super(porMarca(`Corebrain bridge rejected the request (${status}).`, status === 409
+			? 'O Quiet está sem nenhuma pasta aberta. Adicione uma pasta na barra lateral do app e salve de novo.'
+			: `O Quiet respondeu, mas não conseguiu atender o pedido (erro ${status}).`));
 		this.name = 'BridgeRequestError';
 		this.status = status;
 	}
@@ -107,7 +110,7 @@ export class BridgeRequestError extends Error {
 export class BridgeAuthenticationError extends BridgeRequestError {
 	constructor(status: number) {
 		super(status);
-		this.message = `Corebrain bridge authentication failed (${status}). Check the pairing token.`;
+		this.message = porMarca(`Corebrain bridge authentication failed (${status}). Check the pairing token.`, 'O Quiet recusou a chave. Abra Settings › Clippings no app e clique no seu navegador.');
 		this.name = 'BridgeAuthenticationError';
 	}
 }
@@ -351,7 +354,7 @@ export async function pluginDisponivel(): Promise<boolean> {
 		const body = await r.json().catch(() => null);
 		if (!isCompatibleBridge(body)) {
 			const error = new BridgeRequestError(r.status);
-			error.message = 'Corebrain bridge protocol is unsupported. Update both components.';
+			error.message = porMarca('Corebrain bridge protocol is unsupported. Update both components.', 'As versões do Quiet e da extensão não combinam. Atualize os dois.');
 			throw error;
 		}
 		return true;
@@ -386,7 +389,7 @@ export async function enviarPelaPonte(
 	});
 	const erroAuth = authError(r);
 	if (erroAuth) throw erroAuth;
-	if (!r.ok) throw new Error(`plugin respondeu ${r.status}`);
+	if (!r.ok) throw new Error(porMarca(`plugin respondeu ${r.status}`, new BridgeRequestError(r.status).message));
 	return await r.json();
 }
 
@@ -410,7 +413,7 @@ export async function clipPelaPonte(
 	if (!ack || typeof ack !== 'object' || !('ok' in ack) || ack.ok !== true ||
 		!('caminho' in ack) || typeof ack.caminho !== 'string' || !ack.caminho.trim() ||
 		!('duplicata' in ack) || typeof ack.duplicata !== 'boolean') {
-		throw new Error('A ponte não confirmou a gravação. Confira o Corebrain e tente novamente.');
+		throw new Error(porMarca('A ponte não confirmou a gravação. Confira o Corebrain e tente novamente.', 'O Quiet não confirmou a gravação. Confira o app e tente de novo.'));
 	}
 	return { caminho: ack.caminho, duplicata: ack.duplicata };
 }

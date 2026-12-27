@@ -28,6 +28,7 @@ PLUGIN_VERSION = "0.4.1"
 EXTENSION_NAME = "corebrain-clipper"
 EXTENSION_DISPLAY_NAME = "Corebrain Web Clipper"
 EXTENSION_VERSION = "1.8.4"
+QUIET_DISPLAY_NAME = "Quiet Web Clipper"
 CANONICAL_HOME = "https://github.com/guilhermexp/Corebrain"
 PLUGIN_FILES = ("main.js", "manifest.json", "styles.css", "LICENSE", "window-lifecycle.js")
 
@@ -260,13 +261,15 @@ def _read_notice_text(path: Path) -> str:
         return path.read_bytes().decode("latin-1")
 
 
-def _write_third_party_notices(extension_root: Path, destination: Path) -> Optional[Path]:
+def _write_third_party_notices(
+    extension_root: Path, destination: Path, product: str = EXTENSION_DISPLAY_NAME
+) -> Optional[Path]:
     """Write full installed production license texts for downloadable builds."""
     packages = _production_packages(extension_root)
     if not packages:
         return None
     lines = [
-        "Corebrain Web Clipper third-party notices",
+        "%s third-party notices" % product,
         "===========================================",
         "Generated from the installed production dependency manifests.",
         "",
@@ -634,6 +637,30 @@ def package_release(
         shutil.rmtree(str(stage), ignore_errors=True)
 
 
+def package_quiet(root: Path, output: Path) -> Path:
+    """Package ``extension/dist_quiet`` (``npm run build:quiet``) as the ZIP the Quiet app bundles."""
+    extension_root = Path(root).resolve() / "extension"
+    output = Path(output)
+    if output.suffix != ".zip" or output.is_symlink() or output.is_dir():
+        raise PackageError("the Quiet package must be a .zip file: %s" % output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=".quiet-clipper-", dir=str(output.parent)))
+    try:
+        notice = _write_third_party_notices(
+            extension_root, stage / "THIRD_PARTY_NOTICES.txt", QUIET_DISPLAY_NAME
+        )
+        files, manifest = _extension_files(extension_root / "dist_quiet", notice)
+        if manifest.get("name") != QUIET_DISPLAY_NAME:
+            raise PackageError("built extension manifest name must be %s" % QUIET_DISPLAY_NAME)
+        _validate_extension_references(files, manifest, "Chrome")
+        _validate_html_references(files)
+        _write_zip(stage / output.name, files)
+        os.replace(str(stage / output.name), str(output))
+        return output
+    finally:
+        shutil.rmtree(str(stage), ignore_errors=True)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -651,6 +678,12 @@ def _parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help="release directory (default: ROOT/release)",
+    )
+    parser.add_argument(
+        "--quiet",
+        type=Path,
+        metavar="ZIP",
+        help="package only extension/dist_quiet, for the Quiet app, as this ZIP",
     )
     firefox = parser.add_mutually_exclusive_group()
     firefox.add_argument(
@@ -670,6 +703,13 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = _parser().parse_args(argv)
     root = args.root.resolve()
+    if args.quiet:
+        try:
+            print(package_quiet(root, args.quiet))
+        except PackageError as exc:
+            print("package-release: ERROR: %s" % exc, file=sys.stderr)
+            return 2
+        return 0
     output = (args.output or (root / "release")).resolve()
     include_firefox: Optional[bool]
     if args.include_firefox:

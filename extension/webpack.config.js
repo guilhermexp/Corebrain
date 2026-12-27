@@ -24,6 +24,8 @@ module.exports = (env, argv) => {
 	const isFirefox = env.BROWSER === 'firefox';
 	const isSafari = env.BROWSER === 'safari';
 	const isProduction = argv.mode === 'production';
+	// `--env BRAND=quiet`: the same clipper for the Quiet app (src/brands/quiet).
+	const quiet = env.BRAND === 'quiet' ? require('./src/brands/quiet/brand') : null;
 
 	const getOutputDir = () => {
 		if (isProduction) {
@@ -33,8 +35,14 @@ module.exports = (env, argv) => {
 		}
 	};
 
-	const outputDir = getOutputDir();
+	const outputDir = getOutputDir() + (quiet ? '_quiet' : '');
 	const browserName = isFirefox ? 'firefox' : (isSafari ? 'safari' : 'chrome');
+
+	const page = (name) => ({
+		from: `src/${name}`,
+		to: name,
+		transform: (content) => quiet ? quiet.page(content.toString(), name) : content,
+	});
 
 	const mainConfig = {
 		mode: argv.mode,
@@ -45,8 +53,8 @@ module.exports = (env, argv) => {
 			'reader-page': './src/core/reader-view.ts',
 			content: './src/content.ts',
 			background: './src/background.ts',
-			style: './src/style.scss',
-			highlighter: './src/highlighter.scss',
+			style: quiet ? './src/brands/quiet/style.scss' : './src/style.scss',
+			highlighter: quiet ? './src/brands/quiet/highlighter.scss' : './src/highlighter.scss',
 			reader: './src/reader.scss',
 			'reader-script': './src/reader-script.ts'
 		},
@@ -119,6 +127,11 @@ module.exports = (env, argv) => {
 					],
 					exclude: /node_modules/,
 				},
+				// getMessage() reads the locales from the bundle, not from the copies below.
+				...(quiet ? [{
+					test: /_locales[\\/][^\\/]+[\\/]messages\.json$/,
+					use: [path.resolve(__dirname, 'src/brands/quiet/locale-loader.js')],
+				}] : []),
 				{
 					test: /\.scss$/,
 					use: [
@@ -145,21 +158,23 @@ module.exports = (env, argv) => {
 					{ 
 						from: isFirefox ? "src/manifest.firefox.json" : 
 							  (isSafari ? "src/manifest.safari.json" : "src/manifest.chrome.json"), 
-						to: "manifest.json" 
+						to: "manifest.json",
+						transform: (content) => quiet ? quiet.manifest(content.toString()) : content,
 					},
-					{ from: "src/popup.html", to: "popup.html" },
-					{ from: "src/side-panel.html", to: "side-panel.html" },
-					{ from: "src/settings.html", to: "settings.html" },
-					{ from: "src/highlights.html", to: "highlights.html" },
-					{ from: "src/reader.html", to: "reader.html" },
-					{ from: "src/icons", to: "icons" },
+					{ from: quiet ? "src/brands/quiet/popup.html" : "src/popup.html", to: "popup.html" },
+					quiet ? { from: "src/brands/quiet/side-panel.html", to: "side-panel.html" } : page("side-panel.html"),
+					page("settings.html"),
+					page("highlights.html"),
+					page("reader.html"),
+					quiet ? { from: "src/brands/quiet/icons", to: "icons" } : { from: "src/icons", to: "icons" },
 					{ from: "node_modules/webextension-polyfill/dist/browser-polyfill.min.js", to: "browser-polyfill.min.js" },
 					{ from: "src/flatten-shadow-dom.js", to: "flatten-shadow-dom.js" },
 					// providers embutidos: a lista local e a base, o fetch remoto so complementa
 					{ from: "providers.json", to: "providers.json" },
 					{
 						from: 'src/_locales',
-						to: '_locales'
+						to: '_locales',
+						transform: (content, file) => quiet ? quiet.messages(content.toString(), path.basename(path.dirname(file))) : content,
 					}
 				],
 			}),
@@ -175,12 +190,13 @@ module.exports = (env, argv) => {
 			},
 			new webpack.DefinePlugin({
 				'process.env.NODE_ENV': JSON.stringify(argv.mode),
-				'DEBUG_MODE': JSON.stringify(!isProduction)
+				'DEBUG_MODE': JSON.stringify(!isProduction),
+				'APP_BRAND': JSON.stringify(quiet ? 'quiet' : 'corebrain')
 			}),
 			...(isProduction ? [
 				new ZipPlugin({
 					path: path.resolve(__dirname, 'builds'),
-					filename: `corebrain-clipper-${package.version}-${browserName}.zip`,
+					filename: quiet ? `quiet-clipper-${quiet.VERSION}-${browserName}.zip` : `corebrain-clipper-${package.version}-${browserName}.zip`,
 				})
 			] : [])
 		]

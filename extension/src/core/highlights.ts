@@ -1,3 +1,4 @@
+import { porMarca } from '../utils/brand';
 import browser from '../utils/browser-polyfill';
 import { AnyHighlightData, StoredData, DomainSettings, buildExportedPage, normalizeUrl } from '../utils/highlighter';
 import { translatePage, getMessage, setupLanguageAndDirection } from '../utils/i18n';
@@ -979,7 +980,7 @@ async function exportCurrentContext() {
 			try {
 				await navigator.share({
 					files: [new File([blob], fileName, { type: 'application/json' })],
-					title: 'Exported Obsidian Web Clipper Highlights',
+					title: porMarca('Exported Obsidian Web Clipper Highlights', 'Destaques do Quiet Web Clipper'),
 				});
 			} catch {
 				window.open(blobUrl);

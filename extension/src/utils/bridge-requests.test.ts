@@ -43,7 +43,9 @@ describe('pedidos do popup a ponte', () => {
 	test.each([
 		['protocolo', () => { protocolo = 1; }],
 		['pareamento', () => { status = 401; }],
-		['sem-confirmacao', () => { status = 500; }],
+		['recusado', () => { status = 500; }],
+		['recusado', () => { status = 409; }],
+		['sem-confirmacao', () => { vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch'); }); }],
 	])('diz ao popup que a falha foi de %s', async (motivo, preparar) => {
 		preparar();
 		await expect(gravarClip('texto', 'Nota', '')).rejects.toMatchObject({ name: 'PonteFalhou', motivo });

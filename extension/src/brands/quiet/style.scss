@@ -1,0 +1,386 @@
+/**
+ * Quiet: os tokens do proprio app (quiet-md, docs/design/DESIGN_SYSTEM.md).
+ * Neutros do shadcn, controles de 36 com canto 10, cartoes de 16 e uma linha
+ * fina com sombra nos paineis. Entra depois do estilo comum e so remapeia as
+ * variaveis que ele consome; o painel e desenhado aqui.
+ */
+@import '../../style';
+
+:root {
+	color-scheme: light dark;
+	--font-default: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+	--font-interface: var(--font-default);
+	--font-monospace: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--accent-h: 0;
+	--accent-s: 0%;
+	--font-ui-smallest: 12px;
+	--font-ui-smaller: 13px;
+	--font-ui-small: 14px;
+	--font-ui-medium: 14px;
+	--input-height: 32px;
+	--clipper-button-font-weight: 400;
+	--interactive-accent: var(--q-primary);
+	--interactive-accent-hover: var(--q-primary-hover);
+	--text-on-accent: var(--q-on-primary);
+	--text-accent: var(--color-base-100);
+	--text-accent-hover: var(--color-base-70);
+	--checkbox-marker-color: var(--q-on-primary);
+	--background-modifier-hover: var(--q-hover);
+	--background-modifier-border-focus: var(--q-ring);
+	--text-selection: var(--q-selection);
+	--chart-line-color: var(--color-base-100);
+}
+
+:root,
+.is-macos {
+	--radius-s: 8px;
+	--radius-m: 10px;
+	--radius-l: 16px;
+	--toggle-border-width: 2px;
+	--toggle-width: 32px;
+	--toggle-radius: 18px;
+	--toggle-thumb-radius: 14px;
+	--toggle-thumb-height: 14px;
+	--toggle-thumb-width: 14px;
+}
+
+@media (prefers-color-scheme: light) {
+	:root {
+		--q-primary: #171717;
+		--q-primary-hover: #333;
+		--q-on-primary: #fafafa;
+		--q-hover: rgba(0, 0, 0, .045);
+		--q-selected: rgba(0, 0, 0, .072);
+		--q-ring: #a1a1a1;
+		--q-selection: rgba(0, 135, 255, .2);
+		--q-surface: #fff;
+		--q-muted: #f5f5f5;
+		--q-ok: #15803d;
+		--q-danger: #c40009;
+		--q-frame: 0 0 0 .5px rgba(0, 0, 0, .1), 0 1px 1px -1px rgba(0, 0, 0, .1), 0 1px 2px rgba(0, 0, 0, .05);
+		--q-popover: 0 0 0 .5px rgba(0, 0, 0, .08), 0 8px 24px -6px rgba(0, 0, 0, .14), 0 2px 6px -2px rgba(0, 0, 0, .06);
+		--accent-l: 30%;
+		--color-base-00: #fff;
+		--color-base-05: #fafafa;
+		--color-base-10: #fafafa;
+		--color-base-20: #f5f5f5;
+		--color-base-25: #e5e5e5;
+		--color-base-30: #e5e5e5;
+		--color-base-35: #d4d4d4;
+		--color-base-40: #a1a1a1;
+		--color-base-50: #737373;
+		--color-base-60: #737373;
+		--color-base-70: #666;
+		--color-base-100: #0a0a0a;
+		--interactive-normal: #fff;
+		--interactive-hover: #f5f5f5;
+		--input-shadow: 0 0 0 1px #e5e5e5, 0 1px 2px rgba(0, 0, 0, .05);
+		--input-shadow-hover: var(--input-shadow);
+		--shadow-s: var(--q-popover);
+		--background-modifier-cover: rgba(0, 0, 0, .1);
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--q-primary: #e5e5e5;
+		--q-primary-hover: #c9c9c9;
+		--q-on-primary: #171717;
+		--q-hover: rgba(255, 255, 255, .06);
+		--q-selected: rgba(255, 255, 255, .1);
+		--q-ring: #737373;
+		--q-selection: rgba(0, 135, 255, .35);
+		--q-surface: #262626;
+		--q-muted: #333;
+		--q-ok: #4ade80;
+		--q-danger: #ff8a8c;
+		--q-frame: 0 0 0 .5px rgba(255, 255, 255, .12), 0 1px 2px rgba(0, 0, 0, .4);
+		--q-popover: 0 0 0 .5px rgba(255, 255, 255, .14), 0 12px 32px -8px rgba(0, 0, 0, .6);
+		--accent-l: 80%;
+		--color-base-00: #1c1c1c;
+		--color-base-05: #202020;
+		--color-base-10: #262626;
+		--color-base-20: #262626;
+		--color-base-25: rgba(255, 255, 255, .1);
+		--color-base-30: #333;
+		--color-base-35: #4a4a4a;
+		--color-base-40: #737373;
+		--color-base-50: #8f8f8f;
+		--color-base-60: #a1a1a1;
+		--color-base-70: #a1a1a1;
+		--color-base-100: #fafafa;
+		--interactive-normal: rgba(255, 255, 255, .045);
+		--interactive-hover: rgba(255, 255, 255, .09);
+		--input-shadow: 0 0 0 1px rgba(255, 255, 255, .15);
+		--input-shadow-hover: var(--input-shadow);
+		--shadow-s: var(--q-popover);
+		--background-modifier-cover: rgba(0, 0, 0, .5);
+	}
+}
+
+body { line-height: 1.43; }
+h1, h2, h3, h4 { letter-spacing: -.01em; }
+
+/* O anel do app: 3 px, meio transparente, so para o teclado. */
+button, .btn, select, input, textarea, a, summary, .checkbox-container {
+	&:focus:not(:focus-visible) { box-shadow: none; }
+	&:focus-visible { outline: 3px solid color-mix(in srgb, var(--q-ring) 50%, transparent); outline-offset: 0; }
+}
+button:focus:not(:focus-visible):not(.clickable-icon):not(.mod-cta), .btn:focus:not(:focus-visible):not(.mod-cta) { box-shadow: var(--input-shadow); }
+button.mod-cta, .btn.mod-cta { box-shadow: none !important; }
+
+.checkbox-container {
+	box-shadow: none !important;
+	&:not(.is-enabled) { background-color: var(--color-base-35); }
+	&.is-enabled:after { background-color: var(--q-on-primary); }
+}
+
+.menu-btn .menu {
+	border: 0;
+	padding: 4px;
+	border-radius: 10px;
+	background: var(--q-surface);
+	box-shadow: var(--q-popover);
+}
+.menu-item { height: 32px; padding: 0 8px; border-radius: 8px; font-size: 14px; }
+
+.logo { width: 22px; height: 22px; display: block; flex: none; }
+
+/* ---- Configuracoes e destaques ---- */
+
+#settings-page, #highlights-page {
+	--settings-items-backgroud: var(--q-surface);
+	.sidebar { background-color: var(--color-base-20); border-inline-end-color: var(--color-base-25); }
+	.nav-list li { min-height: 32px; padding: 0 8px; gap: 8px; }
+	.nav-list li.active { background-color: var(--q-selected); }
+}
+@media (prefers-color-scheme: dark) {
+	#settings-page .sidebar, #highlights-page .sidebar { background-color: #181818; }
+}
+#settings-page {
+	.settings-section { max-width: 640px; margin-top: 32px; }
+	.settings-section-header h2, .setting-item-heading h3 { padding-inline: 0; }
+	.settings-section-header h2 { font-size: 20px; line-height: 27px; font-weight: 600; margin: 0; }
+	.setting-item-heading { margin: 28px 0 10px; h3 { margin: 0; font-size: 14px; } }
+	.setting-items { padding: 2px 16px; border-radius: 16px; box-shadow: var(--q-frame); }
+	.setting-item.mod-horizontal { padding: 14px 0; .setting-item-description { margin: 2px 0 0; } }
+	.setting-item-description { font-size: 13px; line-height: 19px; margin: 12px 0; }
+	#corebrain-bridge-port, #corebrain-bridge-token {
+		width: 200px; height: 32px; padding: 0 10px; border: 0; border-radius: 10px;
+		background: var(--interactive-normal); box-shadow: var(--input-shadow); color: var(--text-normal); font: 14px/20px var(--font-default);
+	}
+	#corebrain-bridge-port { appearance: textfield; &::-webkit-inner-spin-button { appearance: none; margin: 0; } }
+	/* So fazem sentido no Obsidian: cofres, pasta e destino da nota, types.json, a versao beta e o metodo antigo por URI. */
+	.setting-group:has(#vault-input),
+	.setting-item:has(#silent-open-toggle),
+	.setting-item:has(#legacy-mode-toggle),
+	.setting-item:has(#help-open-btn),
+	#changelog-link, #rate-extension, #using-latest-version,
+	.setting-item:has(#beta-features-toggle),
+	.setting-item:has(#import-types-btn),
+	.setting-item:has(#export-types-btn),
+	.setting-item:has(#template-behavior),
+	#path-name-container,
+	.setting-item:has(#template-vault) { display: none !important; }
+	/* O que sobra depois disso: sem linha antes do primeiro e sem cartao vazio. */
+	.setting-item:has(#template-behavior) + .setting-item,
+	.setting-item:has(#export-types-btn) + .setting-item { border-top: 0; }
+	.setting-group:has(.setting-item[style*='none'] #delete-unused-properties-btn) { display: none; }
+}
+
+/* ---- O painel do botao da extensao ---- */
+
+#popup:has(.quiet-popup) {
+	--popup-width: 320px;
+	--popup-max-height: none;
+	--background-primary: var(--q-surface);
+	width: 320px;
+	height: auto;
+	min-height: 0;
+	max-height: 600px;
+	overflow: hidden auto;
+	background: var(--q-surface);
+	&.is-floating, &.is-window { width: 100%; max-height: none; }
+	&.is-window { min-height: 100%; }
+}
+
+#popup #popup-container.quiet-popup {
+	width: 100%;
+	height: auto;
+	min-height: 0;
+	max-height: none;
+	padding: 12px 16px 12px;
+	gap: 12px;
+	overflow: visible;
+	background: var(--q-surface);
+	color: var(--text-normal);
+	font-size: 14px;
+	line-height: 20px;
+}
+
+.quiet-popup, .quiet-painel {
+	[hidden] { display: none !important; }
+
+	#popup-header { display: flex; align-items: center; gap: 2px; padding: 0; border: 0; margin-inline-end: -6px; }
+	.q-icone { width: 24px; height: 24px; border-radius: 6px; margin-inline-end: 6px; }
+	h1 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+	.q-conexao {
+		display: inline-flex; align-items: center; gap: 6px;
+		margin-inline: 8px auto; font-size: 12px; line-height: 16px; color: var(--text-muted);
+		&::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--color-base-40); }
+		&[data-estado='conectado']::before { background: var(--q-ok); }
+		&[data-estado='desconectado'] { color: var(--q-danger); &::before { background: var(--q-danger); } }
+	}
+	.compact-icon-button {
+		display: inline-flex; align-items: center; justify-content: center; flex: none;
+		width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px;
+		background: transparent; box-shadow: none; color: var(--text-muted);
+		svg { width: 16px; height: 16px; }
+		&:hover, &[aria-expanded='true'] { background: var(--q-hover); color: var(--text-normal); }
+	}
+
+	.q-capa {
+		position: relative; display: flex; align-items: center; justify-content: center;
+		aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--q-muted);
+		font-size: 28px; font-weight: 600; color: var(--text-muted);
+		img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+	}
+	/* Encosta o texto do titulo na borda da capa: o campo so aparece ao editar. */
+	#note-name-field {
+		display: block; width: calc(100% + 16px); margin: 6px -8px 0; padding: 4px 8px;
+		min-height: 28px; max-height: 68px; border: 0; border-radius: 8px; resize: none; overflow-y: auto;
+		background: transparent; box-shadow: none; color: var(--text-normal);
+		font: 600 14px/20px var(--font-default);
+		&::placeholder { color: var(--text-muted); font-weight: 400; }
+		&:hover { background: var(--q-hover); }
+		&:focus { background: transparent; outline: 1px solid var(--q-ring); outline-offset: -1px; }
+	}
+	.q-site { margin: 0; font-size: 12px; line-height: 16px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	&.has-error .q-cartao.is-vazio { display: none; }
+
+	.action-buttons {
+		display: flex; gap: 1px;
+		#clip-btn, #more-btn {
+			height: 36px; min-height: 36px; border: 0; box-shadow: none;
+			background: var(--q-primary); color: var(--q-on-primary);
+			font-size: 14px; font-weight: 500; cursor: pointer;
+			&:hover:not(:disabled) { background: var(--q-primary-hover); border: 0; box-shadow: none; }
+			&:disabled { opacity: .5; cursor: default; }
+		}
+		#clip-btn { flex: 1; border-radius: 10px 0 0 10px; }
+		.menu-btn { position: relative; right: auto; background: none; }
+		/* O foco ja abre no botao de salvar: o anel so aparece para quem usa o teclado. */
+		#clip-btn:focus-visible, #more-btn:focus-visible { z-index: 1; }
+		#more-btn { width: 36px; padding: 0; border-radius: 0 10px 10px 0; svg { width: 16px; height: 16px; } }
+		#clip-btn.clipping { color: transparent; }
+	}
+	#more-dropdown { min-width: 200px; }
+
+	.q-ferramentas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr auto; gap: 8px; }
+	.q-ferramenta {
+		display: flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding: 0 12px;
+		border-radius: 10px; background: var(--interactive-normal); box-shadow: var(--input-shadow);
+		color: var(--text-normal); font-size: 14px; text-decoration: none; white-space: nowrap;
+		svg { width: 16px; height: 16px; flex: none; color: var(--text-muted); }
+		&:hover, &.active { background: var(--interactive-hover); }
+		&:focus:not(:focus-visible) { box-shadow: var(--input-shadow); }
+	}
+
+	.q-importar { display: flex; flex-direction: column; padding-top: 12px; border-top: 1px solid var(--divider-color);
+		h2 { margin: 0 0 4px; padding: 0; font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0; color: var(--text-muted); }
+	}
+	.q-linha {
+		display: flex; align-items: center; gap: 10px; min-height: 32px; margin-inline: -8px; padding: 0 8px;
+		border-radius: 8px; color: var(--text-normal); font-size: 14px; text-decoration: none;
+		svg { width: 16px; height: 16px; flex: none; color: var(--text-muted); }
+		.q-marca { width: 15px; height: 15px; }
+		&:hover { background: var(--q-hover); }
+	}
+
+	#capture-controls { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--divider-color); }
+	#capture-options { display: flex; flex-direction: column; gap: 6px; label { font-size: 12px; line-height: 16px; color: var(--text-muted); } }
+	#template-select { height: 32px; margin: 0; padding: 0 28px 0 10px; border-radius: 10px; color: var(--text-normal); box-shadow: var(--input-shadow); background-color: var(--interactive-normal); font-size: 14px; font-weight: 400; }
+
+	.q-aviso, .aviso-duplicata, .x-sync-status, .instagram-sync-status {
+		margin: 0; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--q-muted); font-size: 13px; line-height: 18px;
+	}
+	.q-aviso { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; color: var(--text-muted);
+		strong { font-weight: 600; color: var(--text-normal); }
+		button { width: auto; height: 28px; margin-top: 8px; padding: 0 10px; border-radius: 8px; font-size: 13px; }
+	}
+	.aviso-duplicata { align-items: flex-start; gap: 8px; svg { width: 16px; height: 16px; flex: none; color: var(--text-muted); margin-top: 1px; } }
+	.aviso-duplicata-texto { min-width: 0; overflow-wrap: anywhere; }
+	#popup-error.error-message { flex: none; height: auto; margin: 0; padding: 0; justify-content: flex-start; text-align: left; font-size: 13px; line-height: 18px; color: var(--q-danger); }
+	.q-aviso:not([hidden]) ~ .error-message { display: none !important; }
+
+	.x-sync-status, .instagram-sync-status { margin: 4px 0; }
+	.sync-details summary { cursor: pointer; border-radius: 6px; }
+	.sync-details > span { display: block; margin-top: 4px; color: var(--text-muted); overflow-wrap: anywhere; }
+	.tem-erro .sync-details summary { color: var(--q-danger); }
+	.x-sync-cancelar, .instagram-sync-cancelar { display: inline-block; margin-top: 4px; color: var(--text-muted); font-size: 12px; }
+	.x-sync-barra, .instagram-sync-barra { margin-top: 8px; background: var(--color-base-25); }
+	.tem-erro .x-sync-barra, .tem-erro .instagram-sync-barra { display: none; }
+
+	.variables-panel #variables-search { border-radius: 10px; }
+	.variables-panel { margin-inline: -16px; border-top: 1px solid var(--divider-color); max-height: 260px; }
+	#interpreter { flex-direction: column; gap: 8px; }
+}
+
+body:is(.quiet-popup, .quiet-painel):not(.q-teclado) #clip-btn:focus-visible { outline: none; }
+
+/* ---- O painel grande, sobre a pagina ou na lateral do navegador ---- */
+
+#popup.is-side-panel:has(.quiet-painel) {
+	--popup-padding: 16px;
+	--divider-color: var(--color-base-25);
+	height: 100%;
+	background: var(--q-surface);
+}
+#popup #popup-container.quiet-painel {
+	width: 100%; height: 100vh; max-height: none; gap: 12px; padding: 12px 16px 16px;
+	background: var(--q-surface); color: var(--text-normal); font-size: 14px; line-height: 20px;
+}
+.quiet-painel {
+	.q-aviso { flex: none; }
+	.clipper { display: flex; flex: 1; min-height: 0; height: auto; gap: 12px; overflow: visible; }
+	/* O codigo comum volta a mostrar a area com display: block, que desfaz a coluna. */
+	.clipper[style*='block'] { display: flex !important; }
+	&.variables-panel-open .clipper { display: none !important; }
+
+	.q-cartao-linha {
+		display: flex; align-items: center; gap: 12px; flex: none;
+		.q-capa { flex: none; width: 88px; aspect-ratio: 4 / 3; font-size: 18px; }
+		.q-cartao-texto { flex: 1; min-width: 0; }
+		#note-name-field { margin: 0 0 0 -8px; width: calc(100% + 8px); }
+	}
+	.q-ferramentas { flex: none; }
+
+	.q-campo { display: flex; flex-direction: column; gap: 6px; }
+	.q-campo > label { margin: 0; padding: 0; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--text-muted); }
+	#template-select { height: 32px; margin: 0; padding: 0 28px 0 10px; border-radius: 10px; color: var(--text-normal); box-shadow: var(--input-shadow); background-color: var(--interactive-normal); font-size: 14px; }
+
+	.q-propriedades { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 28px; max-height: 45%; }
+	.metadata-properties-header {
+		align-self: flex-start; flex: none; width: auto; height: 28px; margin-inline-start: -8px; padding: 0 8px; gap: 4px;
+		border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: var(--text-muted); font-size: 13px; font-weight: 400;
+		svg { width: 14px; height: 14px; }
+		&:hover { background: var(--q-hover); color: var(--text-normal); }
+		&:focus:not(:focus-visible) { box-shadow: none; }
+	}
+	.metadata-properties { max-height: none; margin-inline: -4px; padding: 4px; overflow-y: auto; }
+
+	#note-content-container {
+		flex: 1; min-height: 120px; border: 0;
+		#note-content-field {
+			flex: 1; min-height: 0; padding: 10px 12px; border-radius: 10px; background: var(--q-muted); color: var(--text-normal);
+			font: 13px/20px var(--font-default); overflow-y: auto;
+			&:focus { outline: 1px solid var(--q-ring); outline-offset: -1px; }
+		}
+	}
+	.clipper-footer { flex: none; gap: 12px; padding: 0; border: 0; background: transparent; }
+	.variables-panel { flex: 1; min-height: 0; max-height: none; margin-bottom: -16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* { transition: none !important; }
+}

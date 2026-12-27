@@ -1,3 +1,4 @@
+import { porMarca } from '../utils/brand';
 import browser from '../utils/browser-polyfill';
 import { detectBrowser } from '../utils/browser-detection';
 import { AnyHighlightData, ElementHighlightData, HighlightsStorage, TextHighlightData, TextQuoteAnchor, buildExportedPage, collapseGroupsForExport, expandExportedEntries, normalizeUrl, reconcileLegacyUrlKey } from '../utils/highlighter';
@@ -26,8 +27,8 @@ export async function exportHighlights(): Promise<void> {
 				try {
 					await navigator.share({
 						files: [new File([blob], fileName, { type: 'application/json' })],
-						title: 'Exported Obsidian Web Clipper Highlights',
-						text: 'Here are your exported highlights from Obsidian Web Clipper.'
+						title: porMarca('Exported Obsidian Web Clipper Highlights', 'Destaques do Quiet Web Clipper'),
+						text: porMarca('Here are your exported highlights from Obsidian Web Clipper.', 'Seus destaques, exportados do Quiet Web Clipper.')
 					});
 				} catch (error) {
 					console.error('Error sharing:', error);

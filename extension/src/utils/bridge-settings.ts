@@ -1,6 +1,9 @@
 import browser from './browser-polyfill';
+import { isQuiet, porMarca } from './brand';
+import { getMessage } from './i18n';
 
-export const DEFAULT_BRIDGE_PORT = 27125;
+/** Each app its own: both can be open at once. */
+export const DEFAULT_BRIDGE_PORT = porMarca(27125, 27135);
 export const BRIDGE_PORT_KEY = 'corebrain_bridge_port';
 export const BRIDGE_TOKEN_KEY = 'corebrain_bridge_token';
 const PAIRING_FILE = 'pairing.json';
@@ -69,7 +72,7 @@ export function bridgeUrl(path: string, port = DEFAULT_BRIDGE_PORT): string {
 
 export class BridgeUnverifiedError extends Error {
 	constructor() {
-		super('Corebrain bridge identity could not be verified.');
+		super(porMarca('Corebrain bridge identity could not be verified.', 'A chave do Quiet não confere. No Quiet, abra Settings › Clippings e clique no seu navegador.'));
 		this.name = 'BridgeUnverifiedError';
 	}
 }
@@ -77,14 +80,14 @@ export class BridgeUnverifiedError extends Error {
 export class BridgeMissingTokenError extends BridgeUnverifiedError {
 	constructor() {
 		super();
-		this.message = 'Enter the Corebrain pairing token first.';
+		this.message = porMarca('Enter the Corebrain pairing token first.', 'Falta conectar ao Quiet. No app, abra Settings › Clippings e clique no seu navegador.');
 		this.name = 'BridgeMissingTokenError';
 	}
 }
 
 export class BridgeProtocolError extends Error {
 	constructor() {
-		super('Update both the Corebrain plugin and extension.');
+		super(porMarca('Update both the Corebrain plugin and extension.', 'As versões do Quiet e da extensão não combinam. Atualize os dois.'));
 		this.name = 'BridgeProtocolError';
 	}
 }
@@ -150,6 +153,26 @@ export async function greetInstallingApp(): Promise<void> {
 	if (await readPairing()) await testBridgeConnection();
 }
 
+function connectionText(result: BridgeConnectionResult): string {
+	if (isQuiet) {
+		if (result.ok) return getMessage('quietBridgeConnected');
+		switch (result.error) {
+			case 'missing-token': return getMessage('quietBridgeMissing');
+			case 'protocol': return getMessage('quietBridgeProtocol');
+			case 'unavailable': return getMessage('quietBridgeUnavailable');
+			default: return getMessage('quietBridgeRefused');
+		}
+	}
+	if (result.ok) return `Connected (protocol ${result.protocol}).`;
+	switch (result.error) {
+		case 'authentication': return 'Authentication failed. Copy the token from Corebrain settings.';
+		case 'missing-token': return 'Enter the pairing token first.';
+		case 'protocol': return 'Unsupported bridge protocol. Update both the Corebrain plugin and extension.';
+		case 'unverified': return 'Could not verify the Corebrain bridge. Check the pairing token and plugin.';
+		default: return 'Corebrain is unavailable on this port.';
+	}
+}
+
 /** Wire the small pairing form in the extension options page. */
 export async function initializeBridgeSettings(): Promise<void> {
 	const portInput = document.getElementById('corebrain-bridge-port') as HTMLInputElement | null;
@@ -172,26 +195,18 @@ export async function initializeBridgeSettings(): Promise<void> {
 	portInput.addEventListener('change', () => { void saveInputs(); });
 	tokenInput.addEventListener('change', () => { void saveInputs(); });
 
-	testButton.addEventListener('click', async () => {
+	const test = async (): Promise<void> => {
 		testButton.disabled = true;
-		if (status) status.textContent = 'Testing connection…';
+		if (status) status.textContent = isQuiet ? getMessage('quietBridgeTesting') : 'Testing connection…';
 		try {
 			await saveInputs();
 			const result = await testBridgeConnection();
-			if (!status) return;
-			status.textContent = result.ok
-				? `Connected (protocol ${result.protocol}).`
-				: result.error === 'authentication'
-					? 'Authentication failed. Copy the token from Corebrain settings.'
-					: result.error === 'missing-token'
-						? 'Enter the pairing token first.'
-						: result.error === 'protocol'
-							? 'Unsupported bridge protocol. Update both the Corebrain plugin and extension.'
-							: result.error === 'unverified'
-								? 'Could not verify the Corebrain bridge. Check the pairing token and plugin.'
-								: 'Corebrain is unavailable on this port.';
+			if (status) status.textContent = connectionText(result);
 		} finally {
 			testButton.disabled = false;
 		}
-	});
+	};
+	testButton.addEventListener('click', () => { void test(); });
+	// Quiet fills the port and the key in: what is left to know here is whether it answers.
+	if (isQuiet) void test();
 }
