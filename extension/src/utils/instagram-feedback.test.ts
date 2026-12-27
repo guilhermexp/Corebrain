@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import browser from 'webextension-polyfill';
+import * as brand from './brand';
 import { initCompactPopup } from './compact-popup';
 import { initInstagramSync } from './instagram-sync-ui';
 import type { InstagramSyncStatus } from './instagram-sync';
@@ -90,6 +92,32 @@ describe('Instagram sync feedback lifecycle', () => {
     expect(element('instagram-sync-texto').textContent).toContain('Cancelamento falhou');
   });
 
+  it.each(['refusal', 'timeout'])('keeps the Quiet cancel button usable after a %s', async (failure) => {
+    vi.spyOn(brand, 'isQuiet', 'get').mockReturnValue(true);
+    const html = readFileSync('src/brands/quiet/popup.html', 'utf8');
+    document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML;
+    await openPopup();
+    publish({ running: true, phase: 'saving', total: 100, processed: 30 });
+    const send = vi.mocked(browser.runtime.sendMessage);
+    if (failure === 'timeout') send.mockImplementationOnce(() => new Promise(() => {}));
+    else send.mockResolvedValueOnce({ ok: false, error: 'Cancelamento falhou' });
+    const cancel = element('instagram-sync-cancelar');
+    cancel.click();
+    await vi.advanceTimersByTimeAsync(10_001);
+
+    expect(cancel.classList.contains('is-hidden')).toBe(false);
+    expect(element('instagram-sync-repetir').classList.contains('is-hidden')).toBe(true);
+    expect(element('instagram-sync-contagem').textContent).toBe('30 de 100');
+    expect(element('instagram-sync-detalhe').textContent).toMatch(/cancel/i);
+    element('instagram-sync').click();
+    expect(send).not.toHaveBeenCalledWith({ action: 'instagram-saved-sync' });
+
+    send.mockResolvedValueOnce({ ok: true, status: { ...initial, phase: 'cancelled', updatedAt: Date.now() } });
+    cancel.click();
+    await flush();
+    expect(element('instagram-sync-texto').textContent).toBe('Cancelado');
+    expect(element('instagram-sync').getAttribute('aria-disabled')).toBe('false');
+  });
 
   it('shows actual discovery and write counts without opening details', async () => {
     await openPopup();

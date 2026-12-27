@@ -195,11 +195,12 @@ function mostrarErro(texto: string, status?: InstagramSyncStatus, startPendente 
 	const cancelar = el<HTMLAnchorElement>('instagram-sync-cancelar');
 	if (!caixa || !mensagem) return;
 	if (isQuiet) {
+		if (status?.running) {
+			const detalhe = el('instagram-sync-detalhe');
+			if (detalhe) detalhe.textContent = 'Não foi possível confirmar o cancelamento. Tente cancelar de novo.';
+			return;
+		}
 		pintarAndamento('instagram-sync', 'Instagram', novoAndamento('erro', { erro: texto }));
-		// O service worker pode seguir importando: so uma nova tentativa fica liberada quando ele parou.
-		const ocupado = !!status?.running || startPendente;
-		botao?.classList.toggle('esta-sincronizando', ocupado);
-		botao?.setAttribute('aria-disabled', String(ocupado));
 		return;
 	}
 	caixa.classList.remove('is-hidden');
