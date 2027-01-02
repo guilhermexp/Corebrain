@@ -2,7 +2,7 @@
 	"manifest_version": 3,
 	"default_locale": "en",
 	"name": "Corebrain Web Clipper",
-	"homepage_url": "https://github.com/guilhermexp/Corebrain",
+	"homepage_url": "https://github.com/guivarelaxp/Corebrain",
 	"version": "1.8.4",
 	"description": "Unofficial Corebrain Web Clipper fork for the Corebrain Obsidian plugin.",
 	"permissions": [

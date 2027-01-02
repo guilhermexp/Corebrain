@@ -3,7 +3,7 @@
 Corebrain is an **unofficial Obsidian plugin and browser-extension fork** for
 capturing, organizing and reviewing web notes. It is not made, endorsed or
 distributed by Obsidian. The canonical project home is
-[github.com/guilhermexp/Corebrain](https://github.com/guilhermexp/Corebrain).
+[github.com/guivarelaxp/Corebrain](https://github.com/guivarelaxp/Corebrain).
 
 The repository contains two installable components:
 
@@ -18,7 +18,7 @@ bridge. See [installation](docs/INSTALL.md), the [feature inventory](docs/FEATUR
 
 ## Install
 
-Download the ZIPs from [release v0.4.1](https://github.com/guilhermexp/Corebrain/releases/tag/v0.4.1), or build locally. The
+Download the ZIPs from [release v0.4.1](https://github.com/guivarelaxp/Corebrain/releases/tag/v0.4.1), or build locally. The
 plugin archive contains a `clippings-gallery/` directory with only
 `main.js`, `manifest.json`, `styles.css`, `LICENSE` and `window-lifecycle.js`.
 The same five runtime files are also emitted at the release directory root for

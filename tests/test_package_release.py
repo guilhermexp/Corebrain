@@ -50,7 +50,7 @@ class PackageReleaseTests(unittest.TestCase):
         package = {
             "name": "corebrain-clipper",
             "version": "1.8.4",
-            "homepage": "https://github.com/guilhermexp/Corebrain",
+            "homepage": "https://github.com/guivarelaxp/Corebrain",
             "dependencies": {
                 "dayjs": "1.11.13",
                 "highlight.js": "11.11.1",
@@ -76,7 +76,7 @@ class PackageReleaseTests(unittest.TestCase):
             "manifest_version": 3,
             "name": "Corebrain Web Clipper",
             "version": "1.8.4",
-            "homepage_url": "https://github.com/guilhermexp/Corebrain",
+            "homepage_url": "https://github.com/guivarelaxp/Corebrain",
             "action": {"default_popup": "popup.html"},
             "icons": {"16": "icons/icon16.png"},
             "background": {"service_worker": "background.js"},
