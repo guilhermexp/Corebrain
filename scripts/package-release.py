@@ -29,7 +29,7 @@ EXTENSION_NAME = "corebrain-clipper"
 EXTENSION_DISPLAY_NAME = "Corebrain Web Clipper"
 EXTENSION_VERSION = "1.8.4"
 QUIET_DISPLAY_NAME = "Quiet Web Clipper"
-CANONICAL_HOME = "https://github.com/guilhermexp/Corebrain"
+CANONICAL_HOME = "https://github.com/guivarelaxp/Corebrain"
 PLUGIN_FILES = ("main.js", "manifest.json", "styles.css", "LICENSE", "window-lifecycle.js")
 
 # These names are ignored rather than copied when a polluted build directory is

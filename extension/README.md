@@ -1,7 +1,7 @@
 # Corebrain Web Clipper
 
 This directory contains the browser extension for
-[Corebrain](https://github.com/guilhermexp/Corebrain), an **unofficial fork**
+[Corebrain](https://github.com/guivarelaxp/Corebrain), an **unofficial fork**
 that pairs with the Corebrain Obsidian plugin. It is not an official Obsidian
 extension or store release. Install and configure it using the repository's
 [installation guide](../docs/INSTALL.md) and review the

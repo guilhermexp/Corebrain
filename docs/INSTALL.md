@@ -2,7 +2,7 @@
 
 Corebrain is an unofficial fork and is not an official Obsidian product. Use
 the release artifacts from
-[github.com/guilhermexp/Corebrain](https://github.com/guilhermexp/Corebrain),
+[github.com/guivarelaxp/Corebrain](https://github.com/guivarelaxp/Corebrain),
 or build them locally as described below.
 
 ## Obsidian plugin (desktop only)
